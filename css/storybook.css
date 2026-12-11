@@ -50,8 +50,8 @@ html.js #manuscript { position: absolute; width: 1px; height: 1px; overflow: hid
 /* the book never scrolls: the arrows turn its pages */
 html.js, html.js body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 html.js body { position: fixed; inset: 0; width: 100%; }
-#stage { position: fixed; inset: 0; overflow: hidden; z-index: 1; contain: strict; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-#table { position: absolute; inset: 0; transform-origin: 50% 50%; will-change: transform; }
+#stage { position: fixed; inset: 0; overflow: hidden; overflow: clip; z-index: 1; contain: strict; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#table { position: absolute; inset: 0; transform-origin: 50% 50%; }
 .desk-surface { position: absolute; inset: 0; }
 #stage { background: #17110b; }
 #stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 2; background: radial-gradient(ellipse at 50% 46%, transparent 38%, rgba(10, 7, 4, .55) 92%); }
@@ -72,7 +72,7 @@ html.js body { position: fixed; inset: 0; width: 100%; }
 .leaf.is-hidden { display: none; }
 .leaf.flipped > .front, .leaf:not(.flipped) > .back { visibility: hidden; pointer-events: none; }
 .cover-hinge.open .cover-face, .cover-hinge:not(.open) .cover-inside { visibility: hidden; }
-.face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
+.face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; overflow: clip; }
 .face.back { transform: rotateY(180deg); }
 .face .shade { position: absolute; inset: 0; pointer-events: none; opacity: 0; z-index: 30; }
 .face.front .shade { background: linear-gradient(90deg, rgba(20, 14, 8, .5), rgba(20, 14, 8, .1) 60%, rgba(255,255,255,.08)); }
@@ -90,18 +90,18 @@ html.js body { position: fixed; inset: 0; width: 100%; }
 .folio::before, .folio::after { content: '·'; margin: 0 .6em; color: var(--gold); }
 
 /* ------------------------------------------------------------ illustration slots */
-.art { position: absolute; overflow: hidden; z-index: 1;
+.art { position: absolute; overflow: hidden; overflow: clip; z-index: 1;
   -webkit-mask-image: url(../assets/art/mask.webp); mask-image: url(../assets/art/mask.webp);
   -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
 .page-art .art { left: 5%; right: 5%; top: 4.2%; bottom: 7.5%; }
 .page-art::after { /* faint pencil frame, like a plate in an old book */
   content: ''; position: absolute; left: 3.2%; right: 3.2%; top: 2.6%; bottom: 6%; border: 1px solid rgba(39, 78, 19, .18); pointer-events: none; }
-.scene { position: absolute; inset: 0; overflow: hidden; background: #c9c4b4; }
+.scene { position: absolute; inset: 0; overflow: hidden; overflow: clip; background: #c9c4b4; }
 .world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .world > *, .slot > * { position: absolute; }
 .world .layer { left: 0; top: 0; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; pointer-events: none; }
 .slot { left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
-.scene-light { left: -10%; top: -10%; width: 120%; height: 120%; background-size: 70% auto; background-repeat: repeat; pointer-events: none; }
+.scene-light { left: 0; top: 0; width: 100%; height: 100%; background-size: 70% auto; background-repeat: repeat; pointer-events: none; }
 .desk-light.scene-light { background-size: 60% auto; mix-blend-mode: soft-light; opacity: .45; }
 
 /* characters drawn from her portraits */
@@ -316,10 +316,13 @@ html.js body { position: fixed; inset: 0; width: 100%; }
 .ribbon:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 4px; }
 
 /* ------------------------------------------------------------ the cinema (chapter VIII) */
-#cinema { position: fixed; inset: 0; z-index: 4; overflow: hidden; visibility: hidden; pointer-events: none; background: transparent; }
-.cine-frame { position: absolute; left: 0; top: 0; overflow: hidden; transform-origin: 0 0; will-change: transform;
+#cinema { position: fixed; inset: 0; z-index: 4; overflow: hidden; overflow: clip; visibility: hidden; pointer-events: none; background: transparent; }
+.cine-frame { position: absolute; left: 0; top: 0; overflow: hidden; overflow: clip; transform-origin: 0 0;
   -webkit-mask-image: url(../assets/art/mask.webp); mask-image: url(../assets/art/mask.webp); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
 #cinema .scene, .scene-desk { background: #17110b; }
+/* the knight's desk, seen whole, lasts a few seconds: nothing in it flickers, and it is not touched */
+#cinema *, #cinema *::before, #cinema *::after { animation: none !important; }
+#cinema .hot, #cinema .particles { display: none; }
 
 /* ------------------------------------------------------------ the almost invisible interface */
 .ui { position: fixed; inset: 0; z-index: 10; pointer-events: none; color: #efe7d2; }

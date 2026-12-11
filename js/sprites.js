@@ -249,6 +249,8 @@
     const wrap = document.createElement('div');
     wrap.className = 'particles p-' + kind;
     wrap.style.cssText = `left:${box[0]}px;top:${box[1]}px;width:${box[2]}px;height:${box[3]}px`;
+    // on phones, fewer of them
+    n = Math.max(1, Math.round(n * (api.lite ? 0.45 : 1)));
     for (let i = 0; i < n; i++) {
       const p = document.createElement('i');
       const s = opts.size ? rnd(opts.size[0], opts.size[1]) : rnd(6, 12);
@@ -291,5 +293,6 @@
     <circle cx="80" cy="12" r="2.2" fill="#b48a3c"/>
   </svg>`;
 
-  window.Sprites = { butterfly, butterflySVG, animateButterfly, knight, knightSVG, knightOverhead, cat, particles, flame, pressedFlower, sprig };
+  const api = { butterfly, butterflySVG, animateButterfly, knight, knightSVG, knightOverhead, cat, particles, flame, pressedFlower, sprig, lite: false };
+  window.Sprites = api;
 })();

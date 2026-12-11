@@ -3,6 +3,8 @@
 (function () {
   'use strict';
   if (!window.gsap) return;
+  // Plain 2D transforms: forcing every moving thing onto its own graphics layer exhausts a phone's memory.
+  gsap.config({ force3D: false });
 
   const S = window.Sprites, SC = window.Scenes;
   const RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -34,6 +36,7 @@
   let hero = null;         // the butterfly that lives on the cover
   let gift = null;
   const allScenes = new Set();
+  let ART = 'assets/art/';
 
   // ------------------------------------------------------------ scenes
   function createScene(key, opts = {}) {
@@ -61,7 +64,7 @@
       img.alt = '';
       img.decoding = 'async';
       img.draggable = false;
-      img.dataset.src = 'assets/art/' + name + '.webp';
+      img.dataset.src = ART + name + '.webp';
       world.appendChild(img);
       layers[name] = img;
       if (/-fg$/.test(name)) fg.push([img, 0.1]);
@@ -103,7 +106,7 @@
   function applyCam(sc) {
     if (!sc.cw) return;
     const { s, tx, ty } = camXform(sc, sc.cam, sc.cw, sc.ch);
-    sc.world.style.transform = `translate3d(${tx.toFixed(2)}px,${ty.toFixed(2)}px,0) scale(${s.toFixed(5)})`;
+    sc.world.style.transform = `translate(${tx.toFixed(2)}px,${ty.toFixed(2)}px) scale(${s.toFixed(5)})`;
     const dx = sc.cam.cx - sc.cam0.cx, dy = sc.cam.cy - sc.cam0.cy;
     for (const [img, f] of sc.fg) gsap.set(img, { x: -dx * f, y: -dy * f });
   }
@@ -115,6 +118,12 @@
     if (on) loadScene(sc);
     if (RM) return;
     sc.ctx.tls.forEach((t) => (on ? t.play() : t.pause()));
+  }
+  // Release the pictures of pages far from the reader, so that a long read does not fill a phone's memory.
+  function unloadScene(sc) {
+    if (!sc || !sc.loaded) return;
+    sc.loaded = false;
+    sc.el.querySelectorAll('img[src]').forEach((i) => { i.dataset.src = i.getAttribute('src'); i.removeAttribute('src'); });
   }
   function loadScene(sc) {
     if (!sc || sc.loaded) return;
@@ -238,12 +247,16 @@
     const bx = Math.round((vw - bw) / 2), by = Math.round(Math.max(8, (vh - ui - ph) / 2 + 6));
     const fs = spread ? clamp(pw * 0.036, 14, 21) : clamp(pw * 0.046, 14.5, pw > 600 ? 22 : 19);
     const Zc = spread ? 0.62 : 0.72;
-    return { vw, vh, spread, single: !spread, pw, ph, bw, bx, by, fs, Zc, cx: bx + bw / 2, cy: by + ph / 2, closedX: spread ? -pw / 2 : 0, coverX: spread ? pw : 0 };
+    // a phone: smaller pictures and fewer particles
+    const phone = !spread && Math.min(vw, vh) < 700;
+    return { vw, vh, spread, single: !spread, phone, pw, ph, bw, bx, by, fs, Zc, cx: bx + bw / 2, cy: by + ph / 2, closedX: spread ? -pw / 2 : 0, coverX: spread ? pw : 0 };
   }
 
   // ------------------------------------------------------------ build the book
   function build() {
     L = computeLayout();
+    S.lite = L.phone;
+    ART = L.phone ? 'assets/art/m/' : 'assets/art/';
     bookEl.innerHTML = '';
     bookEl.className = L.single ? 'single' : 'spread';
     bookEl.style.cssText = `left:${L.bx}px;top:${L.by}px;--pw:${L.pw}px;--ph:${L.ph}px;--fs:${L.fs}px;perspective:${Math.round(L.pw * 4.4)}px`;
@@ -312,8 +325,8 @@
     const u = L.ph / 720;
     const world = document.createElement('div');
     world.className = 'world';
-    world.style.cssText = `width:1800px;height:1800px;transform:translate3d(${L.cx - 900 * u}px,${L.cy - 860 * u}px,0) scale(${u})`;
-    world.innerHTML = '<img class="layer" src="assets/art/desk-bg.webp" alt="" draggable="false">';
+    world.style.cssText = `width:1800px;height:1800px;transform:translate(${L.cx - 900 * u}px,${L.cy - 860 * u}px) scale(${u})`;
+    world.innerHTML = `<img class="layer" src="${ART}desk-bg.webp" alt="" draggable="false">`;
     deskSurface.appendChild(world);
     const ctx = { world, hot: [], tls: [], tl(t) { t.pause(); this.tls.push(t); return t; }, add(e) { world.appendChild(e); return e; } };
     SC.buildDesk(ctx, {});
@@ -398,9 +411,9 @@
   function applyCine() {
     const c = cine.camState, m = cine.mask;
     const sx = m.w / L.vw, sy = m.h / L.vh;
-    cine.frame.style.transform = `translate3d(${m.x.toFixed(2)}px,${m.y.toFixed(2)}px,0) scale(${sx.toFixed(5)},${sy.toFixed(5)})`;
+    cine.frame.style.transform = `translate(${m.x.toFixed(2)}px,${m.y.toFixed(2)}px) scale(${sx.toFixed(5)},${sy.toFixed(5)})`;
     const tx = (L.vw / 2 - c.cx * c.S - m.x) / sx, ty = (L.vh / 2 - c.cy * c.S - m.y) / sy;
-    cine.world.style.transform = `translate3d(${tx.toFixed(2)}px,${ty.toFixed(2)}px,0) scale(${(c.S / sx).toFixed(5)},${(c.S / sy).toFixed(5)})`;
+    cine.world.style.transform = `translate(${tx.toFixed(2)}px,${ty.toFixed(2)}px) scale(${(c.S / sx).toFixed(5)},${(c.S / sy).toFixed(5)})`;
   }
   const applyMask = applyCine;
 
@@ -551,7 +564,7 @@
       const inX = (x) => clamp(x, L.vw / 2 / sk + 10, 1800 - L.vw / 2 / sk - 10), inY = (y) => clamp(y, L.vh / 2 / sk + 10, 1800 - L.vh / 2 / sk - 10);
       camTo({ cx: inX(430), cy: inY(1060), S: sk }, t0 + 1.3, 1.0);
       seg(t0, t0 + 1.25, { vis: L.spread ? [DESK, DESK + 1] : [DESK + 1], live: [DESK], phase: 'cine', cine: true, page: DESK });
-      seg(t0 + 1.25, t0 + 2.3, { vis: L.spread ? [DESK + 1, DESK + 2] : [DESK + 2], live: [], phase: 'cine', cine: true, page: DESK });
+      seg(t0 + 1.25, t0 + 2.3, { vis: L.spread ? [DESK + 1, DESK + 2] : [DESK + 2], live: [], phase: 'cine', cine: true, cover: true, page: DESK });
       addStop('sketches', t0 + 2.3, { page: DESK, name: `${p16.ch} · ${DESK + 1} / ${N}`, say: 'The knight’s desk, covered in sketches.' });
       camTo({ cx: inX(1380), cy: inY(860), S: sk }, t0 + 2.3, 1.05);
       // the book he has been making
@@ -560,10 +573,10 @@
       tl.fromTo(fly, { left: 1700, top: 120 }, { left: landX + 200, top: bY + 40, duration: 0.6, ease: E('sine.out'), immediateRender: false }, t0 + 3.4);
       tl.to(fly, { left: landX, top: landY, duration: 0.5, ease: E('power2.out') }, t0 + 4.0);
       tl.fromTo(fly.querySelector('svg'), { rotation: -40 }, { rotation: 14, duration: 1.1, immediateRender: false }, t0 + 3.4);
-      seg(t0 + 2.3, t0 + 3.4, { vis: L.spread ? [DESK + 1, DESK + 2] : [DESK + 2], live: [], phase: 'cine', cine: true, page: DESK });
-      seg(t0 + 3.4, t0 + 4.5, { vis: L.spread ? [DESK + 1, DESK + 2] : [DESK + 2], live: [], phase: 'cine', cine: true, page: DESK, cineFly: 'fly' });
+      seg(t0 + 2.3, t0 + 3.4, { vis: L.spread ? [DESK + 1, DESK + 2] : [DESK + 2], live: [], phase: 'cine', cine: true, cover: true, page: DESK });
+      seg(t0 + 3.4, t0 + 4.5, { vis: L.spread ? [DESK + 1, DESK + 2] : [DESK + 2], live: [], phase: 'cine', cine: true, cover: true, page: DESK, cineFly: 'fly' });
       addStop('desk-book', t0 + 4.65, { page: DESK, name: `${p16.ch} · ${DESK + 1} / ${N}`, say: 'A book lies finished on his desk.' });
-      seg(t0 + 4.5, t0 + 4.65, { vis: L.spread ? [DESK + 1, DESK + 2] : [DESK + 2], live: [], phase: 'cine', cine: true, page: DESK, cineFly: 'rest' });
+      seg(t0 + 4.5, t0 + 4.65, { vis: L.spread ? [DESK + 1, DESK + 2] : [DESK + 2], live: [], phase: 'cine', cine: true, cover: true, page: DESK, cineFly: 'rest' });
       // the cover opens onto the birthday, and the picture becomes the page
       const t5 = t0 + 4.65;
       tl.fromTo(bb.hinge, { rotationY: 0 }, { rotationY: -180, duration: 1.0, ease: E('power1.inOut'), immediateRender: false, onUpdate: () => bb.hinge.classList.toggle('open', gsap.getProperty(bb.hinge, 'rotationY') < -90) }, t5);
@@ -573,7 +586,8 @@
       tl.to(mask, { x: m17.x, y: m17.y, w: m17.w, h: m17.h, duration: 1.0, ease: E('power2.inOut'), onUpdate: applyMask }, t5 + 1.0);
       tl.to(cineEl, { opacity: 0, duration: 0.18 }, t5 + 2.0);
       tl.set(cineEl, { visibility: 'hidden' }, t5 + 2.18);
-      seg(t5, t5 + 2.2, { vis: L.spread ? [DESK + 1, DESK + 2] : [DESK + 2], live: [DESK + 1], phase: 'cine', cine: true, cineUnder: true, page: DESK, cineFly: 'fly' });
+      seg(t5, t5 + 0.6, { vis: L.spread ? [DESK + 1, DESK + 2] : [DESK + 2], live: [], phase: 'cine', cine: true, cover: true, cineUnder: true, page: DESK, cineFly: 'fly' });
+      seg(t5 + 0.6, t5 + 2.2, { vis: L.spread ? [DESK + 1, DESK + 2] : [DESK + 2], live: [DESK + 1], phase: 'cine', cine: true, cineUnder: true, page: DESK, cineFly: 'fly' });
       return t5 + 2.2;
     }
   }
@@ -614,9 +628,13 @@
     PAGES.forEach((p, j) => setLive(p.sc, live.has(j)));
     // load what is near
     const c = sg.page ?? (sg.phase === 'close' || sg.phase === 'gift' || sg.phase === 'rest' || sg.phase === 'end' ? N - 1 : 0);
-    for (let j = c - 1; j <= c + 2; j++) if (PAGES[j]) loadScene(PAGES[j].sc);
+    PAGES.forEach((p, j) => { if (j >= c - 1 && j <= c + 2) loadScene(p.sc); else if (j < c - 2 || j > c + 3) unloadScene(p.sc); });
     if (c >= DESK - 2 && c <= DESK + 1) { loadScene(cine); loadScene(cine.book.under.sc); }
-    // the cinema
+    else if (c < DESK - 3 || c > DESK + 3) { unloadScene(cine.book.under.sc); unloadScene(cine); }
+    // the cinema exists only while it plays (and for a moment before, so it is ready)
+    cineEl.style.display = sg.cine || (sg.phase === 'page' && sg.page === DESK) ? '' : 'none';
+    // while the desk fills the whole screen, the table behind it is not drawn at all
+    table.style.display = sg.cover ? 'none' : '';
     setLive(cine, !!sg.cine);
     setLive(cine.book.under.sc, !!sg.cineUnder);
     if (!RM && cine.flyFlap) (sg.cine && sg.cineFly !== 'rest' ? cine.flyFlap.play() : cine.flyFlap.pause());

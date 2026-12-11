@@ -113,11 +113,14 @@ The book is read with the arrows only; it never scrolls. Testing used Playwright
 
 Fixed for Safari: it ignored `backface-visibility`, which showed the inside of the cover instead of the cover. The book now hides the faces turned away from the reader itself.
 
-To lighten the load on phones:
-- pages out of view are removed from rendering;
-- the Chapter VIII frame moves and stretches instead of being redrawn;
-- moving light slides instead of repainting;
-- per-frame SVG filters were removed from moving sprites.
+On iPhone, Chapter VIII made Safari run out of memory and stop with an error. Graphics memory was measured in Chromium on an emulated iPhone 13 and Moto G4. At the heaviest moment of Chapter VIII it fell from about 1.4 GB to under 0.5 GB, and to about 0.2 GB in the middle of the sequence. Decoded image memory now stays around 50–100 MB instead of growing to 250 MB as the book is read. What changed:
+
+- **Phone mode.** Phones (narrow screens) get the illustrations at three-quarter size, from `assets/art/m/`. They also get fewer particles (snow, petals, fireflies) and no light layer over the portraits.
+- **Only nearby pages are kept.** Pages far from the reader release their pictures, and pages out of view are not drawn.
+- **Chapter VIII.** The sequence exists only while it plays. Its candle and glints are still. The table behind it is not drawn while it fills the screen. Its watercolour frame moves and stretches instead of being redrawn.
+- **Simpler motion.** Light overlays stay still. Animations use plain 2D transforms. The candle is drawn above the large layers. Clipping containers can no longer scroll.
+
+The memory figures are Chromium's rough count of graphics layers; Safari keeps its own, which cannot be read here.
 
 **Not verified** (the tools here do not allow it):
 

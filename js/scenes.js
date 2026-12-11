@@ -4,7 +4,6 @@
 (function () {
   const S = window.Sprites;
   const rnd = (a, b) => a + Math.random() * (b - a);
-  const ART = 'assets/art/';
 
   // ------------------------------------------------------------ the princess / nymph
   // Eye boxes are measured on the prepared portraits (percent of the image).
@@ -19,7 +18,7 @@
     el.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${w * f.ratio}px`;
     el.innerHTML = `<img data-src="${f.src}" alt="" draggable="false">` +
       f.eyes.map(([cx, cy, ew, eh, rot]) => `<i class="lid" style="left:${cx - ew * 0.62}%;top:${cy - eh * 1.15}%;width:${ew * 1.24}%;height:${eh * 2.1}%;--lid:${f.lid};transform:rotate(${rot}deg) scaleY(0)"></i>`).join('') +
-      (light ? `<i class="dapple" style="background-image:url(assets/light/${light}.webp);-webkit-mask-image:url(${f.src});mask-image:url(${f.src});opacity:${lightOp}${warm ? ';mix-blend-mode:overlay' : ''}"></i>` : '');
+      (light && !S.lite ? `<i class="dapple" style="background-image:url(assets/light/${light}.webp);-webkit-mask-image:url(${f.src});mask-image:url(${f.src});opacity:${lightOp}${warm ? ';mix-blend-mode:overlay' : ''}"></i>` : '');
     ctx.world.appendChild(el);
     // breathing and blinking
     const lids = el.querySelectorAll('.lid');
@@ -55,8 +54,7 @@
     el.className = 'scene-light';
     el.style.cssText = `background-image:url(assets/light/${src}.webp);opacity:${op};mix-blend-mode:${mode}`;
     ctx.world.appendChild(el);
-    // the light drifts by moving, never by repainting
-    ctx.tl(gsap.fromTo(el, { x: -70, y: -40 }, { x: 70, y: 50, duration: 40, repeat: -1, yoyo: true, ease: 'sine.inOut' }));
+    // still light: a moving overlay this large costs a phone more memory than it gives
     return el;
   }
   function knight(ctx, opts, anim = 'idle') {
@@ -508,12 +506,14 @@
     study.style.cssText = 'left:1460px;top:1100px;width:200px;height:170px;transform:rotate(12deg)';
     study.innerHTML = S.butterflySVG('hero');
     w.appendChild(study);
-    put(ctx, S.flame({ x: 1420, y: 430, w: 170, top: true }));
     const wl = document.createElement('i');
     wl.className = 'scene-light desk-light';
     wl.style.cssText = 'background-image:url(assets/light/windowlight.webp)';
     w.appendChild(wl);
-    ctx.tl(gsap.fromTo(wl, { x: -50, y: -30 }, { x: 50, y: 30, duration: 50, repeat: -1, yoyo: true, ease: 'sine.inOut' }));
+    // the shadowed edges of the desk lie under everything that moves
+    const edge = document.createElement('i');
+    edge.className = 'desk-edge';
+    w.appendChild(edge);
     if (book && ctx.makeBook) ctx.desk.book = ctx.makeBook(w);
     if (knight) {
       const k = S.knightOverhead();
@@ -528,9 +528,8 @@
       ctx.tl(gsap.to(k.querySelector('.ko-helm'), { rotation: 2, svgOrigin: '280 300', duration: 3, repeat: -1, yoyo: true, ease: 'sine.inOut' }));
     }
     hotspot(ctx, 330, 860, 90, '“Forest paths will show the way to a forgotten bear.” — from a book the knight keeps on this desk.', 'Look at the little blue bear');
-    const edge = document.createElement('i');
-    edge.className = 'desk-edge';
-    w.appendChild(edge);
+    // the flickering candle goes last: anything large drawn over a moving thing must be kept apart in memory
+    put(ctx, S.flame({ x: 1420, y: 430, w: 170, top: true }));
   }
 
   window.Scenes = { SCENES, FIGURES, SHEETS, buildDesk, figure, hero };

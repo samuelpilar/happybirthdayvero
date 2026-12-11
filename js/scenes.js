@@ -111,11 +111,22 @@
         sway(ctx, ctx.layer('beyond-fg'), { rot: 0.35, skew: 1.4, dur: 5.5 });
         const birds = document.createElement('div');
         birds.className = 'birds';
-        birds.innerHTML = Array.from({ length: 5 }, (_, i) => `<svg viewBox="0 0 30 12" style="left:${i * 38 + (i % 2) * 14}px;top:${(i % 3) * 16}px"><path d="M1,10 Q8,1 15,8 Q22,1 29,10" stroke="#2a3226" stroke-width="2" fill="none"/></svg>`).join('');
+        // The lead bird catches the updraft first. Each follower alternates
+        // a short burst of wing beats with a longer glide.
+        birds.innerHTML = [[180, 36], [133, 15], [117, 56], [74, 0], [48, 75]].map(([x, y]) =>
+          `<svg viewBox="0 0 36 24" aria-hidden="true" style="left:${x}px;top:${y}px;width:42px;height:28px;fill:#30362d">
+            <path d="M11 14Q17 11 21 12L25 14L20 15L12 18L14 15Z"/>
+            <path class="pinions" d="M18 14Q11 3 0 3Q7 6 15 15L19 15Q25 6 36 2Q24 3 18 14"/>
+          </svg>`).join('');
         birds.style.cssText = 'left:-260px;top:520px';
         ctx.add(birds);
-        ctx.tl(gsap.to(birds, { x: 1700, y: -120, duration: 38, repeat: -1, ease: 'none', delay: rnd(0, 6) }));
-        ctx.tl(gsap.to(birds.querySelectorAll('svg'), { scaleY: 0.4, duration: 0.5, repeat: -1, yoyo: true, stagger: 0.12, ease: 'sine.inOut' }));
+        ctx.tl(gsap.fromTo(birds, { x: 0 }, { x: 1700, y: -120, duration: 38, repeat: -1, ease: 'none' }).progress(0.38));
+        birds.querySelectorAll('.pinions').forEach((wing, i) => {
+          const beat = gsap.timeline({ repeat: -1, repeatDelay: rnd(1, 2.6), delay: i * 0.18 });
+          beat.to(wing, { scaleY: -0.6, svgOrigin: '18 14', duration: rnd(.22, .32),
+            repeat: 5, yoyo: true, ease: 'sine.inOut' });
+          ctx.tl(beat);
+        });
         hero(ctx, 600, 1090, { size: 30, area: [540, 1020, 140, 120] });
         ctx.add(S.particles('dust', 14, [420, 760, 360, 460], { size: [3, 6] }));
       },

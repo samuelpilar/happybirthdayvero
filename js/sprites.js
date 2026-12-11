@@ -17,18 +17,26 @@
       copper: { wing: '#e3a978', vein: '#6e3a1e', tip: '#3a2414', eye: '#f4f0e4', ring: '#3a2414' },
       pale: { wing: '#ede7f1', vein: '#7a6a8a', tip: '#7a6a8a', eye: '#b9a6c9', ring: '#ede7f1' },
     }[variant];
-    const half = (s) => `
-      <g class="wing wing-${s > 0 ? 'r' : 'l'}">
-        <path d="M60,48 C${60 + s * 18},20 ${60 + s * 46},6 ${60 + s * 54},16 C${60 + s * 60},26 ${60 + s * 48},44 60,52Z" fill="${pal.wing}" stroke="${INK}" stroke-width="1.6"/>
-        <path d="M${60 + s * 38},12 C${60 + s * 50},8 ${60 + s * 58},16 ${60 + s * 56},24 C${60 + s * 50},22 ${60 + s * 42},18 ${60 + s * 38},12Z" fill="${pal.tip}"/>
-        <circle cx="${60 + s * 49}" cy="15" r="1.6" fill="${pal.wing}"/><circle cx="${60 + s * 54}" cy="20" r="1.3" fill="${pal.wing}"/><circle cx="${60 + s * 44}" cy="13" r="1.2" fill="${pal.wing}"/>
-        <path d="M60,49 C${60 + s * 20},34 ${60 + s * 34},22 ${60 + s * 46},18 M60,50 C${60 + s * 22},44 ${60 + s * 38},36 ${60 + s * 52},30" stroke="${pal.vein}" stroke-width="1" fill="none" opacity=".7"/>
-        <path d="M60,52 C${60 + s * 30},50 ${60 + s * 42},64 ${60 + s * 36},78 C${60 + s * 30},88 ${60 + s * 14},84 60,58Z" fill="${pal.wing}" stroke="${INK}" stroke-width="1.6"/>
-        <circle cx="${60 + s * 28}" cy="68" r="6" fill="${pal.ring}"/><circle cx="${60 + s * 28}" cy="68" r="4" fill="${pal.eye}"/>
-        <path d="M60,56 C${60 + s * 16},60 ${60 + s * 24},70 ${60 + s * 30},80" stroke="${pal.vein}" stroke-width="1" fill="none" opacity=".6"/>
+    const half = `
+      <path d="M61 47Q90 36 104 48Q113 58 101 69Q99 79 91 78L88 88L83 80Q72 82 61 57Z"
+        fill="${pal.vein}" stroke="${INK}" stroke-width="1.4"/>
+      <path d="M62 52Q90 37 102 51Q107 62 97 66Q94 77 82 74Q69 70 62 52" fill="${pal.wing}"/>
+      <path d="M62 52Q87 53 102 57M64 53Q78 59 83 74" fill="none" stroke="${pal.vein}"/>
+      <circle cx="90" cy="63" r="8" fill="${pal.ring}"/>
+      <circle cx="90" cy="63" r="6" fill="${pal.eye}"/>
+      <circle cx="88" cy="61" r="2" fill="#fff9df"/>
+      <path d="M60 49C70 26 100 3 114 9C126 17 109 46 96 49Q81 55 60 54Z" fill="${pal.tip}" stroke="${INK}" stroke-width="1.5"/>
+      <path d="M62 50Q77 22 100 16Q93 26 110 30Q101 51 62 52" fill="${pal.wing}"/>
+      <path d="M62 51Q73 35 99 24L87 40Z" fill="${pal.ring}" opacity=".38"/>
+      <path d="M62 51Q80 33 99 24M63 51L108 29M63 52Q87 48 105 38M84 35L87 22M89 39L98 45"
+        stroke="${pal.vein}" stroke-width="1.2" fill="none"/>
+      <g fill="${pal.wing}">
+        <circle cx="105" cy="16" r="3"/><circle cx="112" cy="21" r="2.2"/><circle cx="106" cy="25" r="1.6"/>
+        <path d="M95 71l3-3 1 3-3 3ZM79 76l2-2 2 2-2 2Z"/>
       </g>`;
     return `<svg viewBox="0 0 120 96" class="bfly-svg" aria-hidden="true">
-      ${half(-1)}${half(1)}
+      <g class="wing wing-l"><g transform="translate(120 0) scale(-1 1)">${half}</g></g>
+      <g class="wing wing-r">${half}</g>
       <ellipse cx="60" cy="54" rx="3.2" ry="15" fill="#2b2a24"/>
       <circle cx="60" cy="38" r="3.6" fill="#2b2a24"/>
       <path d="M59,36 C55,26 50,22 46,20 M61,36 C65,26 70,22 74,20" stroke="#2b2a24" stroke-width="1.2" fill="none"/>
@@ -51,23 +59,35 @@
     const svg = el.querySelector('svg');
     const tl = gsap.timeline({ paused: true });
     const flap = gsap.timeline({ repeat: -1, yoyo: true });
-    flap.to(wings, { scaleX: 0.18, duration: rest ? 0.9 : rnd(0.11, 0.16) / speed, ease: 'sine.inOut', transformOrigin: '50% 50%', svgOrigin: '60 50' });
+    flap.to(wings, { scaleX: rest ? 0.56 : 0.18, duration: rest ? 0.9 : rnd(0.11, 0.16) / speed, ease: 'sine.inOut', transformOrigin: '50% 50%', svgOrigin: '60 50' });
     if (rest) flap.repeatDelay(rnd(1.5, 3.5));
     tl.add(flap, 0);
     gsap.set(svg, { rotation: tilt });
     if (area && !rest) {
-      // wander between random points inside the area (world units)
+      // Bank through a closed figure eight. Start at the painted position,
+      // then join the orbit without touching layout on every frame.
       const [ax, ay, aw, ah] = area;
-      const wander = gsap.timeline({ repeat: -1 });
-      let px = parseFloat(el.style.left), py = parseFloat(el.style.top);
-      for (let i = 0; i < 7; i++) {
-        const nx = ax + Math.random() * aw, ny = ay + Math.random() * ah;
-        const d = Math.hypot(nx - px, ny - py);
-        wander.to(el, { left: nx, top: ny, duration: Math.max(1.6, d / (90 * speed)), ease: 'sine.inOut' });
-        wander.to(svg, { rotation: Math.max(-35, Math.min(35, (nx - px) * 0.1)), duration: 0.6, ease: 'sine.inOut' }, '<');
-        px = nx; py = ny;
+      const cx = ax + aw * rnd(.4, .6) - parseFloat(el.style.left);
+      const cy = ay + ah * rnd(.4, .6) - parseFloat(el.style.top);
+      const direction = Math.random() < 0.5 ? 1 : -1;
+      const period = rnd(9, 14) / speed;
+      const wander = gsap.timeline();
+      wander.to(el, { x: cx, y: cy, duration: 2 / speed, ease: 'sine.inOut' });
+      // One sine cycle horizontally and two vertically, with softer turns.
+      const orbit = gsap.timeline({ repeat: -1 });
+      for (const [axis, radius, cycles] of [['x', direction * aw * .39, 1], ['y', -ah * .4, 2]]) {
+        const center = axis === 'x' ? cx : cy;
+        const duration = period / (4 * cycles);
+        for (let j = 0; j < 4 * cycles; j++) {
+          orbit.to(el, { [axis]: center + radius * [1, 0, -1, 0][j % 4],
+            duration, ease: j % 2 ? 'sine.in' : 'sine.out' }, j * duration);
+        }
       }
-      wander.to(el, { left: parseFloat(el.style.left), top: parseFloat(el.style.top), duration: 2.4, ease: 'sine.inOut' });
+      const bank = direction * 28;
+      orbit.fromTo(svg, { rotation: tilt + bank }, { rotation: tilt - bank,
+        duration: period / 2, repeat: 1, yoyo: true, ease: 'sine.inOut', immediateRender: false }, 0);
+      wander.to(svg, { rotation: tilt + bank, duration: 1 / speed }, '<');
+      wander.add(orbit);
       tl.add(wander, 0);
       const bob = gsap.to(svg, { y: -14, duration: rnd(0.5, 0.8), repeat: -1, yoyo: true, ease: 'sine.inOut' });
       tl.add(bob, 0);

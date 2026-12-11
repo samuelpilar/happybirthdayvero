@@ -209,9 +209,28 @@
     <path d="M22,12 C14,10 8,14 8,20 M98,12 C106,10 112,14 112,20" stroke-width="3.2"/>
     <circle cx="32" cy="68" r="5"/><circle cx="88" cy="68" r="5"/><path d="M59,36 C55,26 50,22 46,20 M61,36 C65,26 70,22 74,20"/></g>
     <ellipse cx="60" cy="54" rx="2.6" ry="13" fill="#e2c77a"/><circle cx="60" cy="38" r="3" fill="#e2c77a"/></svg>`;
+  // A gilt sprig, reflected around the four corners of the binding.
+  const sprig = `<svg viewBox="0 0 120 120" aria-hidden="true">
+    <g stroke="currentColor" fill="none" stroke-width="1.2">
+      <path d="M10 111Q5 62 22 38Q48 3 112 10M15 15Q42 29 46 46"/>
+      <path d="M12 77Q32 66 31 45M59 15Q62 31 86 25"/>
+    </g>
+    <g fill="currentColor">
+      <path d="M15 15Q37 12 34 30Q16 33 15 15M12 72Q1 58 13 46Q19 58 12 72
+        M12 94Q13 78 27 76Q25 90 12 94M26 61Q21 46 32 42Q36 51 26 61
+        M35 25Q38 9 55 10Q50 21 35 25M69 12Q83 9 89 19Q74 21 69 12
+        M95 10Q106 1 116 9Q105 16 95 10M10 113Q7 99 21 94Q21 106 10 113"/>
+      <circle cx="88" cy="25" r="3"/><circle cx="35" cy="69" r="2"/>
+      <path d="M63 46q1 8 6 9q-5 1-6 9q-1-8-6-9q5-1 6-9"/>
+    </g>
+    <g transform="translate(46 46)" fill="#f5df9c">
+      ${Array.from({length: 6}, (_, i) => `<path transform="rotate(${i*60})" d="M0 -3C-12 -13 6 -23 5 -12Q5 -7 0 -3"/>`).join('')}
+      <circle r="3" fill="#c68c38"/>
+    </g>
+  </svg>`;
   function coverPage() {
     const pg = pageEl('page-cover');
-    pg.insertAdjacentHTML('beforeend', `<i class="spine"></i><div class="frame"></div>
+    pg.insertAdjacentHTML('beforeend', `<i class="spine"></i><div class="frame">${sprig.repeat(4)}</div>
       <div class="cv"><p class="cv-small">A Tale in Ten Chapters</p>
       <p class="cv-title" role="heading" aria-level="1">The Princess<br>of the Butterfly<br>Woods</p>
       <div class="cv-emblem">${EMBLEM}</div><p class="cv-year">MMXXVI</p></div>`);

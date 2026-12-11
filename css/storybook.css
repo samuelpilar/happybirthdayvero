@@ -357,3 +357,35 @@ html.at-cover .ui-home { visibility: hidden; }
   .ui-folio { font-size: .84rem; min-width: 8.5em; }
   .hint { font-size: .95rem; }
 }
+
+/* Stamped foliage follows the binding, including the miniature on the desk. */
+.page-cover .frame > svg {
+  position: absolute;
+  width: 28%;
+  color: #d6b361;
+  pointer-events: none;
+}
+.page-cover .frame > svg:nth-child(1) { top: 0; left: 0; }
+.page-cover .frame > svg:nth-child(2) { top: 0; right: 0; transform: scaleX(-1); }
+.page-cover .frame > svg:nth-child(3) { bottom: 0; left: 0; transform: scaleY(-1); }
+.page-cover .frame > svg:nth-child(4) { bottom: 0; right: 0; transform: scale(-1); }
+
+/* Broad leaves tumble on their long axes. Petals cup and catch the breeze. */
+@keyframes tumble {
+  0% { transform: translateY(-80px) rotate(-35deg); }
+  24% { transform: translate(85px, calc(var(--fall) * .29)) rotate(63deg) scaleX(.28); }
+  42% { transform: translate(105px, calc(var(--fall) * .38)) rotate(154deg); }
+  68% { transform: translate(-55px, calc(var(--fall) * .72)) rotate(221deg) scaleX(.22); }
+  83% { transform: translate(-70px, calc(var(--fall) * .8)) rotate(287deg); }
+  100% { transform: translateY(var(--fall)) rotate(325deg); }
+}
+@keyframes flutter-down {
+  0% { transform: translateY(-80px) rotate(30deg); }
+  30% { transform: translate(var(--dx), calc(var(--fall) * .31)) rotate(-65deg) scaleY(.35); }
+  58% { transform: translate(calc(-2 * var(--dx)), calc(var(--fall) * .54)) rotate(55deg); }
+  80% { transform: translate(var(--sway), calc(var(--fall) * .82)) rotate(-40deg) scaleY(.5); }
+  100% { transform: translateY(var(--fall)) rotate(30deg); }
+}
+.p-leaf i { animation-name: tumble; background: linear-gradient(135deg,#be7e32 46%,#67441d 50%,#cea34c 54%); }
+.p-leaf i:nth-child(even) { background: linear-gradient(135deg,#874528 46%,#532f19 50%,#a95c2b 54%); }
+.p-petal i { animation-name: flutter-down; background: radial-gradient(ellipse at top right,#d6a5b5,#fff4e9 70%); }

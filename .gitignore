@@ -1,0 +1,5 @@
+# temporary renders of the art pipeline
+tools/art/.tmp/
+node_modules/
+*.log
+.DS_Store

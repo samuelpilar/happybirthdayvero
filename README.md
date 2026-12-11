@@ -18,6 +18,7 @@ Then open <http://localhost:8000/>. Opening `index.html` straight from the disk 
 
 - **The arrows** at the bottom turn the pages forwards and backwards. Nothing needs scrolling: the page never moves under the reader's finger.
 - On a phone, a **sideways swipe** also turns a page. On a computer, the **← / →** keys, Space, or one turn of the mouse wheel do the same. **Home** goes to the cover and **End** to the last page.
+- **The magnifying glass** shows the entire illustration at the largest size that fits on screen. Glints still work there. Close it with Escape, the × button or a tap outside the picture. The desk in Chapter VIII has its own full-screen sequence.
 - **Soft glints** in the illustrations can be touched or clicked. Each one hides a small discovery.
 - **Sound** is off until the speaker icon (top right) is pressed. It is made in the browser; nothing is downloaded.
 - **"Open it again"** at the end returns to the closed book.
@@ -29,9 +30,10 @@ Then open <http://localhost:8000/>. Opening `index.html` straight from the disk 
 | Part | File |
 | --- | --- |
 | The manuscript (all text, as selectable HTML) | `index.html` |
-| Paper, binding, typography, living details | `css/storybook.css` |
+| Paper, binding, typography, living details | `css/storybook.css`, `css/binding.css`, `css/desk.css` |
 | Scenes: painted layers, characters, ambient life, discoveries | `js/scenes.js` |
-| Butterfly, knight, cats, particles (runtime SVG) | `js/sprites.js` |
+| Illustrated plates, foreground details and props | `assets/plates/` |
+| Butterfly, drawing hand, particles and fire | `js/sprites.js` |
 | The book engine: binding, page turns, Chapter VIII, epilogue, navigation, sound | `js/book.js` |
 | GSAP 3 (vendored, no CDN) | `js/vendor/` |
 | EB Garamond (the typeface of *For the Connoisseur*), vendored | `assets/fonts/` |

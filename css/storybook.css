@@ -31,7 +31,6 @@ html, body { margin: 0; background: var(--walnut); color: var(--ink); font-famil
 body { overflow-x: hidden; }
 button { font: inherit; color: inherit; }
 img { display: block; }
-.svg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 .sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* ------------------------------------------------------------ without scripts: a plain manuscript */
@@ -98,9 +97,26 @@ html.js body { position: fixed; inset: 0; width: 100%; }
   content: ''; position: absolute; left: 3.2%; right: 3.2%; top: 2.6%; bottom: 6%; border: 1px solid rgba(39, 78, 19, .18); pointer-events: none; }
 .scene { position: absolute; inset: 0; overflow: hidden; overflow: clip; background: #c9c4b4; }
 .world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
-.world > *, .slot > * { position: absolute; }
+.world > * { position: absolute; }
 .world .layer { left: 0; top: 0; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; pointer-events: none; }
-.slot { left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+/* Static paintings share a coordinate space with small independent effects. */
+.detail, .radiance, .skirt-shadow { pointer-events: none; }
+.radiance {
+  background: radial-gradient(closest-side, var(--light), transparent);
+  mix-blend-mode: screen;
+  opacity: .14;
+}
+.bracken {
+  -webkit-mask-image: linear-gradient(black 74%, transparent);
+  mask-image: linear-gradient(black 74%, transparent);
+}
+.figure-nymph { filter: saturate(1.15) contrast(1.06); }
+.figure-princess { filter: contrast(1.12) saturate(1.18) drop-shadow(1px 5px 4px #3a303444); }
+.skirt-shadow {
+  left: 310px; top: 1178px; width: 594px; height: 107px;
+  background: radial-gradient(closest-side, #3d2e42a6, transparent);
+}
+.cats { filter: drop-shadow(0 6px 6px #29223982); }
 .scene-light { left: 0; top: 0; width: 100%; height: 100%; background-size: 70% auto; background-repeat: repeat; pointer-events: none; }
 .desk-light.scene-light { background-size: 60% auto; mix-blend-mode: soft-light; opacity: .45; }
 
@@ -111,19 +127,14 @@ html.js body { position: fixed; inset: 0; width: 100%; }
 .figure .lid { position: absolute; display: block; border-radius: 50% 50% 46% 46% / 70% 70% 30% 30%; background: var(--lid); transform-origin: 50% 0; box-shadow: inset 0 -1px 1px rgba(40, 20, 10, .45); }
 .figure .dapple { position: absolute; inset: 0; background-size: 120% auto; mix-blend-mode: soft-light; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; pointer-events: none; }
 
-.knight svg, .knight-over svg, .cat svg, .bfly svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.knight .k-blush { mix-blend-mode: multiply; }
+.bfly svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .bfly { pointer-events: none; z-index: 5; }
 .bfly .wing { transform-box: view-box; }
 
 /* flames, glows */
-.flame svg { width: 100%; height: 100%; overflow: visible; animation: flick .18s ease-in-out infinite alternate; transform-origin: 50% 95%; }
-.flame .fl-in { animation: flick .13s ease-in-out infinite alternate-reverse; transform-origin: 20px 66px; }
-@keyframes flick { from { transform: scale(1, 1) skewX(-2deg); } to { transform: scale(.94, 1.06) skewX(2deg); } }
 .flame-top .halo { position: absolute; inset: -60%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 210, 130, .55), rgba(255, 170, 80, .18) 50%, transparent); mix-blend-mode: screen; animation: halo 2.6s ease-in-out infinite alternate; }
 .flame-top .core { position: absolute; inset: 34%; border-radius: 50%; background: radial-gradient(closest-side, #fffbe8, #ffd884 55%, rgba(255, 170, 70, 0)); animation: halo 0.21s ease-in-out infinite alternate; }
 @keyframes halo { from { transform: scale(.96); opacity: .85; } to { transform: scale(1.05); opacity: 1; } }
-.fire-glow { border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 160, 60, .5), rgba(255, 120, 40, .12) 55%, transparent); mix-blend-mode: screen; opacity: .8; pointer-events: none; }
 
 /* particles */
 .particles { pointer-events: none; }
@@ -143,6 +154,10 @@ html.js body { position: fixed; inset: 0; width: 100%; }
 @keyframes fall { 0% { transform: translate(0, -60px); } 100% { transform: translate(-20px, var(--fall)); } }
 @keyframes fall-sway { 0% { transform: translate(0, -80px) rotate(0deg); } 25% { transform: translate(var(--sway), calc(var(--fall) * .25)) rotate(90deg); } 50% { transform: translate(0, calc(var(--fall) * .5)) rotate(180deg); } 75% { transform: translate(calc(var(--sway) * -1), calc(var(--fall) * .75)) rotate(270deg); } 100% { transform: translate(0, var(--fall)) rotate(360deg); } }
 .p-rain i { top: -40px !important; }
+.p-rain i:nth-child(3n) { opacity: .5; height: 45px !important; }
+.p-snow i:nth-child(4n) { opacity: .65; filter: blur(2px); }
+.p-snow i:nth-child(5n) { width: 13px !important; height: 13px !important; }
+.coals { mix-blend-mode: screen; pointer-events: none; }
 .p-snow i, .p-petal i, .p-leaf i { top: -40px !important; }
 
 .ripples i { position: absolute; left: 50%; top: 50%; width: 30%; height: 30%; border: 2px solid rgba(235, 240, 245, .55); border-radius: 50%; transform: translate(-50%, -50%) scale(.2); animation: ripple 3.4s ease-out infinite; }
@@ -153,42 +168,60 @@ html.js body { position: fixed; inset: 0; width: 100%; }
 .birds svg { position: absolute; width: 30px; height: 12px; }
 
 /* floating words between two languages */
-.words span { position: absolute; font-style: italic; font-size: 38px; color: rgba(255, 250, 235, .92); text-shadow: 0 1px 8px rgba(30, 40, 20, .7); white-space: nowrap; animation: word var(--d) ease-in-out var(--dl) infinite; }
+.words span { position: absolute; font-style: italic; font-size: 44px; color: #fff6dc; text-shadow: 0 1px 4px #140e09, 0 2px 18px #160d08; white-space: nowrap; animation: word var(--d) ease-in-out var(--dl) infinite; }
 @keyframes word { 0% { transform: translate(0, 10px); opacity: 0; } 25% { opacity: .95; } 70% { opacity: .7; } 100% { transform: translate(14px, -60px); opacity: 0; } }
 
 /* herbarium labels */
-.ink-label { font-style: italic; text-align: center; color: #2c3524; font-size: 25px; line-height: 1.1; pointer-events: none; }
-.herb-labels { pointer-events: none; }
+.scene-herbarium { background: #dec194 url(../assets/art/paper.webp) center / 420px; background-blend-mode: soft-light; }
+.scene-herbarium .world { box-shadow: 0 8px 50px #6046286e; }
+.ink-label {
+  width: 400px; font-style: italic; text-align: center; color: #322416;
+  font-size: 42px; line-height: 1.18; pointer-events: none;
+  background: linear-gradient(90deg, transparent, #fae5bccc 20%, #fae5bccc 80%, transparent);
+}
+.herb-labels { inset: 0; pointer-events: none; }
 .herb-labels > .herb { position: absolute; }
 
-/* light wings */
-.light-wings { pointer-events: none; mix-blend-mode: screen; }
-.light-wings svg { width: 100%; height: 100%; overflow: visible; }
-
 /* gifts considered and set aside */
-.thought { width: 220px; height: 220px; pointer-events: none; }
+.thought {
+  width: 220px; height: 220px; pointer-events: none; border-radius: 50%;
+  background: radial-gradient(closest-side, #fff8dfde, #fce4b485 66%, transparent);
+}
+.thought img {
+  position: absolute; inset: 6%; width: 88%; height: 88%; object-fit: contain;
+  filter: drop-shadow(0 5px 6px #2a152370); transition: opacity .6s;
+}
 .thought svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .thought .strike path { fill: none; stroke: #7a2a24; stroke-width: 10; stroke-linecap: round; stroke-dasharray: 230; stroke-dashoffset: 230; transition: stroke-dashoffset .5s ease-out; }
 .thought.struck .strike path { stroke-dashoffset: 0; }
-.thought.struck > svg:first-child { opacity: .55; transition: opacity .6s; }
+.thought.struck img { opacity: .5; }
 
-.bloom { pointer-events: none; }
-.bloom svg { width: 100%; height: 100%; }
 .lights23 { pointer-events: none; }
 .lights23 i { position: absolute; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(closest-side, #fffbe6, rgba(255, 226, 150, .9) 40%, transparent); box-shadow: 0 0 26px 10px rgba(255, 220, 140, .35); animation: twinkle 2.8s ease-in-out var(--dl) infinite alternate; }
 @keyframes twinkle { from { filter: brightness(.85); } to { filter: brightness(1.25); } }
 
 /* the letter on the mossy stone */
-.letter { pointer-events: none; transform: rotate(-5deg); }
-.letter > div { position: absolute; }
-.letter-back { inset: 0; background: #efe6d2; border: 2px solid #8a7a5a; border-radius: 4px; box-shadow: 0 10px 18px rgba(0,0,0,.35); }
-.letter-sheet { left: 6%; right: 6%; top: 8%; bottom: 8%; background: #fbf7ec; border: 1px solid #b9ae94; padding: 18px 20px; font-style: italic; font-size: 30px; line-height: 1.25; color: #2b3324; transform: translateY(0); transition: transform .9s cubic-bezier(.3, .7, .2, 1); }
+.letter { pointer-events: none; }
+.letter.open { z-index: 6; }
+.letter img {
+  width: 100%; height: 100%;
+  transform: perspective(1400px) rotateX(38deg) rotate(-7deg);
+  filter: drop-shadow(1px 10px 8px #2917079e);
+  transition: transform .7s ease-in-out;
+}
+.letter-sheet {
+  position: absolute; inset: 0; display: grid; align-items: center; padding: 36px 54px; text-align: center;
+  background: #fff3d6 url(../assets/art/paper.webp) center / 100% auto;
+  background-blend-mode: soft-light; color: #4d3224;
+  border: 1px solid #a88650; outline: 2px double #af8a48; outline-offset: -19px;
+  box-shadow: 0 16px 35px #25150077; font-style: italic; font-size: 46px; line-height: 1.17;
+  opacity: 0; transform: translateY(8%) rotate(-7deg) scale(.8);
+  transition: opacity .3s, transform .65s cubic-bezier(.2,.7,.2,1);
+}
 .letter-sheet p { margin: 0; }
-.letter-flap { left: 0; right: 0; top: 0; height: 58%; background: linear-gradient(160deg, #e9dec5, #d9caa8); clip-path: polygon(0 0, 100% 0, 50% 100%); border-top: 2px solid #8a7a5a; transform-origin: 50% 0; transition: transform .7s ease-in-out; z-index: 3; }
-.letter-seal { left: 50%; top: 52%; width: 54px; height: 54px; margin: -27px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #8f6aa6, var(--violet) 55%, #3f2b52); box-shadow: 0 2px 3px rgba(0,0,0,.4); z-index: 4; transition: opacity .3s; }
-.letter.open .letter-flap { transform: rotateX(180deg); }
-.letter.open .letter-seal { opacity: 0; }
-.letter.open .letter-sheet { transform: translateY(-70%); z-index: 5; }
+.letter.open img { transform: translateY(34%) rotate(7deg); }
+.letter.open .letter-sheet { opacity: 1; transform: translateY(-28%) rotate(-3deg) scale(1.14); }
+.scene-letter .hot { border-radius: 12%; }
 .letter:not(.open) .letter-sheet p { visibility: hidden; }
 
 /* the knight's desk */

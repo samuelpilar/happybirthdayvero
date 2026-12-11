@@ -45,28 +45,26 @@
       ctx.tl(S.animateButterfly(b, { area, speed: rnd(0.7, 1.1) }));
     }
   }
-  function sway(ctx, el, { rot = 0.7, skew = 1.2, dur = 6, origin = '50% 100%' } = {}) {
-    ctx.tl(gsap.timeline({ repeat: -1, yoyo: true }).to(el, { rotation: rot, skewX: skew, duration: dur, ease: 'sine.inOut', transformOrigin: origin }));
-    gsap.set(el, { rotation: -rot * 0.5, skewX: -skew * 0.5, transformOrigin: origin });
-  }
-  function light(ctx, src = 'leaflight-warm', op = 0.35, mode = 'soft-light') {
+  // A small pool of light at a painted source. Its intensity and footprint
+  // change independently of the still plate, even when the camera is at rest.
+  function radiance(ctx, x, y, width, height, duration = 4, color = '#ffce74') {
     const el = document.createElement('i');
-    el.className = 'scene-light';
-    el.style.cssText = `background-image:url(assets/light/${src}.webp);opacity:${op};mix-blend-mode:${mode}`;
-    ctx.world.appendChild(el);
-    // still light: a moving overlay this large costs a phone more memory than it gives
+    el.className = 'radiance';
+    el.style.cssText = `left:${x - width / 2}px;top:${y - height / 2}px;width:${width}px;height:${height}px;--light:${color}`;
+    ctx.add(el);
+    ctx.tl(gsap.fromTo(el, { opacity: .08, scale: .84 }, {
+      opacity: .41, scale: 1.09, duration, ease: 'sine.inOut', repeat: -1, yoyo: true,
+    }));
     return el;
   }
-  function knight(ctx, opts, anim = 'idle') {
-    const k = S.knight(opts);
-    put(ctx, k);
-    const cloak = k.querySelector('.k-cloak'), body = k.querySelector('.k-body'), armEl = k.querySelector('.k-arm');
-    ctx.tl(gsap.timeline({ repeat: -1, yoyo: true }).to(cloak, { rotation: 2.4, skewX: -3, duration: rnd(2.4, 3.2), ease: 'sine.inOut' }));
-    if (anim === 'walk') ctx.tl(gsap.to(body, { y: -5, duration: 0.45, repeat: -1, yoyo: true, ease: 'sine.inOut' }));
-    if (anim === 'idle') ctx.tl(gsap.to(body, { y: -1.5, duration: 2.6, repeat: -1, yoyo: true, ease: 'sine.inOut' }));
-    if (anim === 'stir') ctx.tl(gsap.to(armEl, { rotation: 9, duration: 0.9, repeat: -1, yoyo: true, ease: 'sine.inOut' }));
-    if (anim === 'offer') ctx.tl(gsap.to(armEl, { rotation: -3, duration: 2.2, repeat: -1, yoyo: true, ease: 'sine.inOut' }));
-    return k;
+  function detail(ctx, name, x, y, width) {
+    const img = document.createElement('img');
+    img.dataset.src = 'assets/plates/' + name + '.webp';
+    img.className = 'detail ' + name;
+    img.alt = '';
+    img.draggable = false;
+    img.style.cssText = `left:${x}px;top:${y}px;width:${width}px`;
+    return ctx.add(img);
   }
   // A hidden discovery: a soft glint that, when touched, unfolds a little note.
   function hotspot(ctx, x, y, r, note, label) {
@@ -81,34 +79,29 @@
     ctx.hot.push(b);
     return b;
   }
-  function inkLabel(ctx, x, y, w, text, cls = '') {
-    const el = document.createElement('span');
-    el.className = 'ink-label ' + cls;
-    el.style.cssText = `left:${x - w / 2}px;top:${y}px;width:${w}px`;
-    el.textContent = text;
-    ctx.world.appendChild(el);
-    return el;
+
+  function winterGarden(ctx) {
+    put(ctx, document.createElement('i'), 'skirt-shadow');
+    figure(ctx, 'princess', 358, 505, 484, { light: null });
+    radiance(ctx, 268, 216, 330, 360, 2.3);
+    radiance(ctx, 735, 338, 260, 310, 1.8);
+    ctx.add(S.particles('petal', 14, [0, -100, 1200, 1800], { size: [9, 16], dur: [8, 14] }));
   }
 
   // ------------------------------------------------------------ scenes
   const SCENES = {
     frame: {
-      art: ['frame-bg', 'frame-fg'],
-      cam: [600, 820, 1.02], drift: [600, 800, 1.08],
+      cam: [600, 760, 1], drift: [600, 815, 1.07],
       build(ctx) {
-        light(ctx, 'leaflight-warm', 0.28);
-        hero(ctx, 568, 236, { size: 66, rest: true, tilt: -8 });
-        ctx.tl(gsap.to(ctx.layer('frame-fg'), { skewX: 0.8, duration: 5, repeat: -1, yoyo: true, ease: 'sine.inOut', transformOrigin: '50% 100%' }));
+        radiance(ctx, 586, 555, 490, 780, 3.8);
+        hero(ctx, 335, 485, { size: 90, area: [280, 390, 555, 595] });
         ctx.add(S.particles('firefly', 10, [280, 420, 640, 700], { size: [5, 9] }));
         hotspot(ctx, 600, 760, 120, '“Do you see the light in the darkness, reaching out to you?” — a line from a book the knight keeps on his desk.', 'Look into the painting');
       },
     },
     beyond: {
-      art: ['beyond-bg', 'beyond-cloud', 'beyond-fg'],
-      cam: [600, 900, 1.0], drift: [600, 960, 1.1],
+      cam: [600, 773, 1], drift: [600, 892, 1.04],
       build(ctx) {
-        ctx.tl(gsap.fromTo(ctx.layer('beyond-cloud'), { x: -30 }, { x: 70, duration: 34, repeat: -1, yoyo: true, ease: 'sine.inOut' }));
-        sway(ctx, ctx.layer('beyond-fg'), { rot: 0.35, skew: 1.4, dur: 5.5 });
         const birds = document.createElement('div');
         birds.className = 'birds';
         // The lead bird catches the updraft first. Each follower alternates
@@ -118,7 +111,7 @@
             <path d="M11 14Q17 11 21 12L25 14L20 15L12 18L14 15Z"/>
             <path class="pinions" d="M18 14Q11 3 0 3Q7 6 15 15L19 15Q25 6 36 2Q24 3 18 14"/>
           </svg>`).join('');
-        birds.style.cssText = 'left:-260px;top:520px';
+        birds.style.cssText = 'left:-260px;top:329px';
         ctx.add(birds);
         ctx.tl(gsap.fromTo(birds, { x: 0 }, { x: 1700, y: -120, duration: 38, repeat: -1, ease: 'none' }).progress(0.38));
         birds.querySelectorAll('.pinions').forEach((wing, i) => {
@@ -127,93 +120,74 @@
             repeat: 5, yoyo: true, ease: 'sine.inOut' });
           ctx.tl(beat);
         });
-        hero(ctx, 600, 1090, { size: 30, area: [540, 1020, 140, 120] });
+        hero(ctx, 600, 1090, { size: 58, area: [340, 800, 440, 310] });
         ctx.add(S.particles('dust', 14, [420, 760, 360, 460], { size: [3, 6] }));
       },
     },
     nymph: {
-      art: ['nymph-bg', '@fig', 'nymph-fg'],
-      cam: [700, 820, 1.08], drift: [700, 760, 1.18],
+      cam: [600, 644, 1], drift: [582, 678, 1.04],
       build(ctx) {
-        light(ctx, 'leaflight-warm', 0.3);
-        ctx.slot('@fig', () => figure(ctx, 'nymph', 440, 380, 540));
-        sway(ctx, ctx.layer('nymph-fg'), { rot: 0.4, skew: 1.6, dur: 6 });
-        hero(ctx, 690, 395, { size: 52, rest: true, tilt: 12 });
-        ctx.add(S.particles('rain', 40, [0, 0, 1200, 1500], { size: [2, 3], dur: [0.9, 1.6] }));
+        figure(ctx, 'nymph', 265, 278, 670, { lightOp: .24 });
+        const ferns = detail(ctx, 'bracken', -100, 880, 1400);
+        ctx.tl(gsap.to(ferns, { skewX: 1.3, transformOrigin: '50% 100%', duration: 4.5, repeat: -1, yoyo: true, ease: 'sine.inOut' }));
+        hero(ctx, 470, 264, { size: 78, rest: true, tilt: 12 });
+        ctx.add(S.particles('rain', 68, [0, 0, 1200, 1600], { dur: [.75, 1.3] }));
         const rip = document.createElement('div');
         rip.className = 'ripples';
-        rip.style.cssText = 'left:120px;top:1386px;width:360px;height:70px';
+        rip.style.cssText = 'left:230px;top:1260px;width:650px;height:115px';
         rip.innerHTML = '<i></i><i></i><i></i>';
         ctx.add(rip);
       },
     },
     hollow: {
-      art: ['hollow-bg', 'hollow-fg'],
-      cam: [640, 980, 1.05], drift: [660, 1060, 1.14],
+      cam: [560, 813, 1], drift: [542, 834, 1.04],
       build(ctx) {
-        light(ctx, 'leaflight-warm', 0.25);
-        const c1 = put(ctx, S.cat({ kind: 'ginger', pose: 'sleep', x: 700, y: 1470, w: 230 }));
-        const c2 = put(ctx, S.cat({ kind: 'grey', pose: 'sleep', x: 900, y: 1490, w: 210 }));
-        const c3 = put(ctx, S.cat({ kind: 'ink', pose: 'sit', x: 1050, y: 1470, w: 120 }));
-        ctx.tl(gsap.to(c1.querySelector('.cat-tail'), { rotation: 10, duration: 1.8, repeat: -1, yoyo: true, ease: 'sine.inOut' }));
-        ctx.tl(gsap.to([c1, c2].map((c) => c.querySelector('svg')), { scaleY: 1.03, duration: 2.2, repeat: -1, yoyo: true, ease: 'sine.inOut', transformOrigin: '50% 100%', stagger: 0.7 }));
-        ctx.tl(gsap.to(c3.querySelector('.cat-tail'), { rotation: -14, duration: 1.1, repeat: -1, yoyo: true, ease: 'sine.inOut' }));
-        ctx.tl(gsap.timeline({ repeat: -1, repeatDelay: 3 }).to(c3.querySelectorAll('.cat-pupil'), { scaleY: 0.1, duration: 0.08, transformOrigin: '50% 50%' }).to(c3.querySelectorAll('.cat-pupil'), { scaleY: 1, duration: 0.1 }, '+=0.1'));
-        hero(ctx, 860, 540, { size: 34, rest: true, tilt: 70 });
+        radiance(ctx, 390, 380, 430, 530);
+        hero(ctx, 738, 300, { size: 71, rest: true, tilt: 45 });
         ctx.add(S.particles('firefly', 12, [200, 600, 800, 800], { size: [5, 9] }));
-        hotspot(ctx, 590, 800, 110, 'Pink Cloud — the oldest poems of all. The wind has been asking for years.', 'Look at the rolled poems');
-        hotspot(ctx, 330, 1500, 40, 'Her lipstick. She never leaves her hollow without it.', 'Look at the root');
+        hotspot(ctx, 430, 524, 122, 'Pink Cloud — the oldest poems of all. The wind has been asking for years.', 'Look at the rolled poems');
+        hotspot(ctx, 151, 1208, 89, 'Her lipstick. She never leaves her hollow without it.', 'Look at the root');
       },
     },
     road: {
-      art: ['road-bg', '@k', 'road-fg'],
-      cam: [600, 1060, 1.06], drift: [640, 1080, 1.16],
+      cam: [600, 835, 1], drift: [632, 901, 1.09],
       build(ctx) {
-        ctx.slot('@k', () => knight(ctx, { pose: 'walk', x: 640, y: 1215, h: 250, satchel: true, sword: true }, 'walk'));
-        sway(ctx, ctx.layer('road-fg'), { rot: 0.5, skew: 2.2, dur: 4.2 });
+        radiance(ctx, 822, 660, 530, 300, 4.9);
+        ctx.add(S.particles('leaf', 6, [70, 0, 580, 1600], { size: [8, 15], dur: [8, 15] }));
         ctx.add(S.particles('dust', 12, [380, 1100, 500, 220], { size: [3, 7] }));
       },
     },
     edge: {
-      art: ['edge-bg', '@k', 'edge-fg'],
-      cam: [600, 1180, 1.04], drift: [640, 1220, 1.14],
+      cam: [600, 732, 1], drift: [628, 745, 1.05],
       build(ctx) {
-        const k = ctx.slot('@k', () => knight(ctx, { pose: 'walk', x: 690, y: 1468, h: 330, satchel: true }, 'walk'));
-        gsap.set(k, { rotation: 4, transformOrigin: '50% 100%' });
-        sway(ctx, ctx.layer('edge-fg'), { rot: 0.4, skew: 1.4, dur: 5 });
-        // the butterfly rests on his helmet, lifts, waits, and comes back
-        const b = S.butterfly({ size: 50, x: 690, y: 1150 });
-        put(ctx, b);
-        ctx.tl(S.animateButterfly(b, { rest: false }));
-        ctx.tl(gsap.timeline({ repeat: -1, repeatDelay: 1.5 })
-          .to(b, { left: 820, top: 1060, duration: 2.2, ease: 'sine.inOut' })
-          .to(b, { left: 860, top: 1000, duration: 2, ease: 'sine.inOut' })
-          .to(b, { left: 700, top: 1150, duration: 2.6, ease: 'sine.inOut' }, '+=1.4'));
+        // The butterfly settles on the rim of the helm between flights.
+        const b = hero(ctx, 796, 345, { size: 83, tilt: -12 });
+        const flight = gsap.timeline({ repeat: -1, repeatDelay: 2.5 });
+        flight.to(b, { x: -95, y: -100, rotation: -24, duration: 1.1, ease: 'sine.inOut' })
+          .to(b, { x: -350, y: 125, rotation: -12, duration: 2.8, ease: 'sine.inOut' })
+          .to(b, { x: -196, y: 37, rotation: 32, duration: 2.4, ease: 'sine.inOut' })
+          .to(b, { x: 0, y: 0, rotation: 0, duration: 1.8, ease: 'sine.inOut' });
+        ctx.tl(flight);
         ctx.add(S.particles('leaf', 8, [600, 400, 600, 900], { size: [10, 16], dur: [7, 12] }));
-        hotspot(ctx, 420, 1160, 70, '“He had no weapons — is that why he earned trust?” — a question from a book the knight keeps. This is his answer.', 'Look at the sword');
+        hotspot(ctx, 285, 877, 96, '“He had no weapons — is that why he earned trust?” — a question from a book the knight keeps. This is his answer.', 'Look at the sword');
       },
     },
     meeting: {
-      art: ['meeting-bg', '@fig', 'meeting-log', '@k', 'meeting-fg'],
-      cam: [640, 980, 1.05], drift: [660, 960, 1.15],
+      cam: [595, 437, 1], drift: [605, 488, 1.035],
       build(ctx) {
-        light(ctx, 'leaflight-warm', 0.3);
-        ctx.slot('@fig', () => figure(ctx, 'nymph', 690, 620, 420));
-        ctx.slot('@k', () => knight(ctx, { pose: 'offer', x: 320, y: 1380, h: 440, holding: 'book' }, 'offer'));
-        sway(ctx, ctx.layer('meeting-fg'), { rot: 0.35, skew: 1.2, dur: 6 });
-        hero(ctx, 560, 900, { size: 46, area: [480, 800, 220, 220] });
-        ctx.add(S.particles('dust', 14, [300, 300, 700, 800], { size: [3, 6] }));
+        radiance(ctx, 592, 224, 520, 470);
+        hero(ctx, 615, 485, { size: 65, area: [365, 355, 340, 210] });
+        ctx.add(S.particles('dust', 23, [240, 150, 700, 1080], { size: [4, 8] }));
       },
     },
     languages: {
-      base: 'meeting',
-      cam: [620, 900, 1.32], drift: [620, 880, 1.42],
+      cam: [600, 746, 1], drift: [608, 799, 1.06],
       build(ctx) {
-        SCENES.meeting.build(ctx);
+        radiance(ctx, 530, 526, 480, 310);
         const words = ['hola', 'привет', 'hello', '¿y tu día?', 'как прошёл день?', 'how was your day?', 'доброе утро', 'buenas noches', 'thank you', 'спасибо'];
         const wrap = document.createElement('div');
         wrap.className = 'words';
-        wrap.style.cssText = 'left:240px;top:420px;width:760px;height:620px';
+        wrap.style.cssText = 'left:156px;top:392px;width:855px;height:840px';
         words.forEach((w, i) => {
           const s = document.createElement('span');
           s.textContent = w;
@@ -224,144 +198,107 @@
       },
     },
     herbarium: {
-      art: ['herbarium-bg'],
-      cam: [600, 820, 1.0], drift: [600, 860, 1.1],
+      contain: true,
+      cam: [600, 800, 1], drift: [600, 800, 1],
       build(ctx) {
-        // the labels: names of her poems, written in as the page is read
-        const names = [['Becoming', 300, 520], ['Roots', 600, 520], ['May', 900, 520], ['Constancy', 300, 880], ['Floral Fragrance', 600, 880], ['Faith', 900, 880], ['Neglected Garden', 300, 1240], ['Sea', 600, 1240], ['Pink Cloud', 900, 1240]];
+        const names = ['Becoming', 'Roots', 'May', 'Constancy', 'Floral Fragrance', 'Faith', 'Neglected Garden', 'Sea', 'Pink Cloud'];
         const wrap = document.createElement('div');
         wrap.className = 'herb-labels';
-        wrap.style.cssText = 'left:0;top:0;width:1200px;height:1600px;transform:rotate(-2.5deg);transform-origin:600px 800px';
-        names.forEach(([n, x, y]) => {
-          const s = document.createElement('span');
-          s.className = 'ink-label herb';
-          s.style.cssText = `left:${x - 95}px;top:${y + 164}px;width:190px`;
-          s.textContent = n;
-          wrap.appendChild(s);
+        names.forEach((name, i) => {
+          const label = document.createElement('span');
+          label.className = 'ink-label herb';
+          label.style.cssText = `left:${i % 3 * 400}px;top:${[411, 881, 1415][Math.floor(i / 3)]}px`;
+          label.textContent = name;
+          wrap.appendChild(label);
         });
         ctx.add(wrap);
         ctx.scrub = (tl, at, dur) => tl.fromTo(wrap.querySelectorAll('.herb'), { clipPath: 'inset(0 100% 0 0)', opacity: 0.2 }, { clipPath: 'inset(0 0% 0 0)', opacity: 1, stagger: dur / 12, duration: dur / 5, ease: 'power1.out' }, at);
-        hero(ctx, 1010, 430, { size: 56, rest: true, tilt: -20 });
-        hotspot(ctx, 900, 1220, 80, 'Pink Cloud: where it began. Some of these flowers were planted long ago.', 'Look at the pink cloud');
+        hero(ctx, 1010, 238, { size: 86, rest: true, tilt: -20 });
+        hotspot(ctx, 998, 1060, 100, 'Pink Cloud: where it began. Some of these flowers were planted long ago.', 'Look at the pink cloud');
       },
     },
     doorstep: {
-      art: ['doorstep-bg', '@cats', 'doorstep-bear', 'doorstep-fg'],
-      cam: [640, 1130, 1.05], drift: [660, 1180, 1.15],
+      cam: [600, 714, 1], drift: [590, 764, 1.025],
       build(ctx) {
-        light(ctx, 'leaflight-warm', 0.28);
-        ctx.slot('@cats', () => {
-          const a = put(ctx, S.cat({ kind: 'ginger', pose: 'sit', x: 470, y: 1330, w: 110 }));
-          const b = put(ctx, S.cat({ kind: 'grey', pose: 'sleep', x: 830, y: 1365, w: 190 }));
-          const c = put(ctx, S.cat({ kind: 'ink', pose: 'sit', x: 400, y: 1350, w: 96 }));
-          ctx.tl(gsap.to(a.querySelector('.cat-tail'), { rotation: -12, duration: 1.3, repeat: -1, yoyo: true, ease: 'sine.inOut' }));
-          ctx.tl(gsap.to(c.querySelector('.cat-head'), { rotation: 8, duration: 2.4, repeat: -1, yoyo: true, ease: 'sine.inOut', transformOrigin: '50% 90%' }));
-          ctx.tl(gsap.to(b.querySelector('svg'), { scaleY: 1.035, duration: 2, repeat: -1, yoyo: true, ease: 'sine.inOut', transformOrigin: '50% 100%' }));
-        });
-        hero(ctx, 690, 860, { size: 40, rest: true, tilt: 10 });
+        radiance(ctx, 593, 355, 295, 334, 1.7);
+        hero(ctx, 596, 466, { size: 71, rest: true, tilt: 10 });
         ctx.add(S.particles('firefly', 8, [300, 800, 700, 500], { size: [5, 8] }));
-        hotspot(ctx, 960, 1430, 110, 'A sleeping blue bear, made of stone and moss. The bear will wait. Patiently.', 'Look at the blue stone');
-        hotspot(ctx, 230, 1270, 60, 'Every dish clean. Not even in a forest.', 'Look at the dishes');
+        hotspot(ctx, 995, 894, 105, 'A sleeping blue bear, made of stone and moss. The bear will wait. Patiently.', 'Look at the blue stone');
+        hotspot(ctx, 166, 935, 100, 'Every dish clean. Not even in a forest.', 'Look at the dishes');
       },
     },
     hearth: {
-      art: ['hearth-bg', '@fig', '@k', 'hearth-fg'],
-      cam: [640, 1180, 1.05], drift: [620, 1200, 1.16],
+      cam: [600, 918, 1], drift: [600, 936, 1.03],
       build(ctx) {
-        ctx.slot('@fig', () => figure(ctx, 'nymph', 820, 780, 330, { lightOp: 0.25 }));
-        const k = ctx.slot('@k', () => knight(ctx, { pose: 'stir', x: 400, y: 1395, h: 330, holding: 'ladle', blush: true }, 'stir'));
-        const blush = k.querySelector('.k-blush');
-        ctx.tl(gsap.timeline({ repeat: -1, repeatDelay: 2.5 }).to(blush, { opacity: 0.75, duration: 0.8, ease: 'sine.out' }).to(blush, { opacity: 0, duration: 1.4, ease: 'sine.in' }, '+=1.2'));
-        put(ctx, S.flame({ x: 600, y: 1380, w: 90 }), 'fire');
-        ctx.add(S.particles('spark', 16, [520, 1080, 160, 300], { size: [3, 5], dur: [1.6, 3] }));
-        ctx.add(S.particles('steam', 8, [560, 1000, 90, 170], { size: [26, 46], dur: [3, 5] }));
-        const glow = document.createElement('i');
-        glow.className = 'fire-glow';
-        glow.style.cssText = 'left:200px;top:900px;width:800px;height:700px';
-        ctx.add(glow);
-        ctx.tl(gsap.to(glow, { opacity: 0.55, duration: 0.18, repeat: -1, yoyo: true, ease: 'rough({strength:2,points:10,randomize:true})' }));
-        sway(ctx, ctx.layer('hearth-fg'), { rot: 0.3, skew: 1, dur: 6 });
-        hotspot(ctx, 930, 1410, 60, 'Buckwheat. Again.', 'Look at the bowl');
+        // Warm reflections follow the fire rather than pulsing in unison.
+        S.campfire(ctx);
+        radiance(ctx, 609, 1010, 595, 496, .39, '#ff912b');
+        radiance(ctx, 340, 554, 202, 243, .32, '#ff9238');
+        radiance(ctx, 860, 700, 225, 352, .43, '#ff8722');
+        ctx.add(S.particles('spark', 26, [527, 929, 170, 206], { size: [4, 8], dur: [1, 2.5] }));
+        ctx.add(S.particles('steam', 9, [553, 688, 113, 135], { size: [40, 74], dur: [2.4, 4] }));
+        hotspot(ctx, 594, 1344, 99, 'Buckwheat. Again.', 'Look at the bowl');
       },
     },
     wings: {
-      art: ['wings-bg', '@wings', '@fig', 'wings-fg'],
-      cam: [620, 760, 1.06], drift: [620, 720, 1.2],
+      cam: [600, 582, 1], drift: [600, 610, 1.04],
       build(ctx) {
-        light(ctx, 'leaflight-warm', 0.4);
-        const w = ctx.slot('@wings', () => {
-          const el = document.createElement('div');
-          el.className = 'light-wings';
-          el.style.cssText = 'left:240px;top:420px;width:760px;height:620px';
-          el.innerHTML = `<svg viewBox="0 0 760 620" aria-hidden="true"><defs><radialGradient id="lw" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#fff8dc" stop-opacity=".9"/><stop offset=".6" stop-color="#f3e2b4" stop-opacity=".35"/><stop offset="1" stop-color="#f3e2b4" stop-opacity="0"/></radialGradient></defs>
-            <g class="lw-l"><path d="M380,300 C300,120 120,40 40,110 C-10,170 80,300 380,320Z" fill="url(#lw)" stroke="#fff3cc" stroke-opacity=".5"/><path d="M380,330 C260,360 90,480 130,560 C180,620 320,500 380,340Z" fill="url(#lw)" stroke="#fff3cc" stroke-opacity=".5"/></g>
-            <g class="lw-r"><path d="M380,300 C460,120 640,40 720,110 C770,170 680,300 380,320Z" fill="url(#lw)" stroke="#fff3cc" stroke-opacity=".5"/><path d="M380,330 C500,360 670,480 630,560 C580,620 440,500 380,340Z" fill="url(#lw)" stroke="#fff3cc" stroke-opacity=".5"/></g></svg>`;
-          ctx.world.appendChild(el);
-          return el;
-        });
-        ctx.slot('@fig', () => figure(ctx, 'nymph', 345, 380, 520, { lightOp: 0.55 }));
-        const L = w.querySelector('.lw-l'), R = w.querySelector('.lw-r');
-        ctx.tl(gsap.timeline({ repeat: -1, yoyo: true }).to([L, R], { opacity: 0.6, duration: 2.4, ease: 'sine.inOut' }));
-        ctx.scrub = (tl, at, dur) => tl.fromTo([L, R], { scaleX: 0.15, scaleY: 0.6, svgOrigin: '380 320' }, { scaleX: 1, scaleY: 1, svgOrigin: '380 320', duration: dur * 0.8, ease: 'power2.out' }, at);
-        sway(ctx, ctx.layer('wings-fg'), { rot: 0.35, skew: 1.3, dur: 6 });
-        hero(ctx, 420, 500, { size: 54, area: [200, 300, 800, 600] });
-        flock(ctx, 6, [120, 220, 960, 900]);
-        ctx.add(S.particles('dust', 16, [300, 100, 640, 1100], { size: [3, 6] }));
+        const left = radiance(ctx, 292, 470, 500, 493, 2.2);
+        const right = radiance(ctx, 914, 470, 500, 493, 2.2);
+        ctx.scrub = (tl, at, dur) => tl.fromTo([left, right], { x: i => i ? -284 : 284 }, { x: 0, duration: dur, ease: 'sine.out' }, at);
+        hero(ctx, 420, 500, { size: 93, area: [200, 300, 800, 600] });
+        flock(ctx, 8, [90, 195, 940, 930]);
+        ctx.add(S.particles('firefly', 23, [110, 140, 985, 1070], { size: [6, 14] }));
       },
     },
     stems: {
-      art: ['stems-bg'],
-      cam: [640, 880, 1.0], drift: [640, 900, 1.1],
+      cam: [600, 635, 1], drift: [600, 644, 1.04],
       build(ctx) {
         ctx.add(S.particles('bokeh', 10, [0, 0, 1200, 1200], { size: [40, 110], dur: [10, 18] }));
         const rest = [
-          [220, 790, 'sulphur', 'The warrior', 'One was bold as a warrior.', -10],
-          [600, 560, 'pale', 'The fern', 'One was shy as a fern.', 30],
-          [880, 600, 'hero', 'The restless one', 'One would not hold still for anything.', 0],
-          [1060, 950, 'copper', 'The secret one', 'One landed only when no one was looking.', 14],
+          [301, 442, 'sulphur', 'The warrior', 'One was bold as a warrior.', -10],
+          [415, 821, 'pale', 'The fern', 'One was shy as a fern.', 30],
+          [821, 372, 'hero', 'The restless one', 'One would not hold still for anything.', 0],
+          [969, 519, 'copper', 'The secret one', 'One landed only when no one was looking.', 14],
         ];
         rest.forEach(([x, y, v, name, note, tilt], i) => {
-          const b = S.butterfly({ variant: v, size: 136, x: x - 68, y: y - 95 });
+          const b = S.butterfly({ variant: v, size: 185, x: x - 92, y: y - 112 });
           put(ctx, b);
-          if (i === 2) ctx.tl(S.animateButterfly(b, { area: [700, 380, 360, 360] }));
+          if (i === 2) ctx.tl(S.animateButterfly(b, { area: [590, 132, 254, 201] }));
           else ctx.tl(S.animateButterfly(b, { rest: true, tilt }));
-          const h = hotspot(ctx, x, y - 40, 85, `${name}. ${note}`, `Look at the ${name.toLowerCase()}`);
-          if (i === 3) {
+          const h = hotspot(ctx, x, y - 40, 96, `${name}. ${note}`, `Look at the ${name.toLowerCase()}`);
+          if (i === 3 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
             // she takes off when you come close, and comes back when you look away
             h.addEventListener('pointerenter', () => gsap.to(b, { left: x + 160, top: y - 360, duration: 1.2, ease: 'power2.out' }));
-            h.addEventListener('pointerleave', () => gsap.to(b, { left: x - 68, top: y - 95, duration: 2.4, ease: 'sine.inOut', delay: 1.2 }));
+            h.addEventListener('pointerleave', () => gsap.to(b, { left: x - 92, top: y - 112, duration: 2.4, ease: 'sine.inOut', delay: 1.2 }));
           }
         });
       },
     },
     snow: {
-      art: ['snow-bg'],
-      cam: [600, 1000, 1.04], drift: [600, 1060, 1.14],
+      cam: [600, 663, 1], drift: [577, 693, 1.045],
       build(ctx) {
-        const k = knight(ctx, { pose: 'walk', x: 840, y: 1300, h: 250, satchel: true }, 'walk');
-        ctx.tl(gsap.timeline({ repeat: -1 }).to(k, { left: '+=170', duration: 3.4, ease: 'sine.inOut' }).set(k, { scaleX: -1 }).to(k, { left: '-=170', duration: 3.4, ease: 'sine.inOut' }).set(k, { scaleX: 1 }));
+        radiance(ctx, 257, 568, 185, 185);
         ctx.add(S.particles('snow', 60, [0, -100, 1200, 1700], { size: [4, 10], dur: [6, 12] }));
-        hero(ctx, 560, 1120, { size: 30, rest: true, tilt: 0 });
-        hotspot(ctx, 600, 1206, 50, 'XII — her hour. A small crown is carved at noon.', 'Look at the sundial');
+        hero(ctx, 309, 510, { size: 57, rest: true, tilt: 0 });
+        hotspot(ctx, 251, 601, 111, 'XII — her hour. A small crown is carved at noon.', 'Look at the sundial');
       },
     },
     gifts: {
-      art: ['gifts-bg', '@k'],
-      cam: [600, 1060, 1.04], drift: [600, 1000, 1.12],
+      cam: [600, 660, 1], drift: [612, 725, 1.05],
       build(ctx) {
-        ctx.slot('@k', () => knight(ctx, { pose: 'sit', x: 600, y: 1342, h: 340 }, 'idle'));
         ctx.add(S.particles('snow', 30, [0, -100, 1200, 1700], { size: [3, 8], dur: [7, 13] }));
         const ideas = [
-          [280, 640, 'crown', 'A crown of stars — but she prefers the crowns she chooses.'],
-          [920, 620, 'heart', 'A necklace — but she already wears a small violet heart.'],
-          [250, 1000, 'sack', 'The finest buckwheat in all the northern realms. No.'],
-          [950, 980, 'flowers', 'Flowers — the merchants refused his coin. Card declined.'],
+          [205, 399, 'crown', 'A crown of stars — but she prefers the crowns she chooses.'],
+          [982, 372, 'heart', 'A necklace — but she already wears a small violet heart.'],
+          [215, 987, 'sack', 'The finest buckwheat in all the northern realms. No.'],
+          [974, 965, 'flowers', 'Flowers — the merchants refused his coin. Card declined.'],
         ];
         ideas.forEach(([x, y, kind, note], i) => {
           const el = document.createElement('div');
           el.className = 'thought thought-' + kind;
           el.style.cssText = `left:${x - 110}px;top:${y - 110}px`;
-          el.innerHTML = THOUGHTS[kind] + '<svg class="strike" viewBox="0 0 220 220"><path d="M30,190 L190,30" /></svg>';
+          el.innerHTML = `<img data-src="assets/plates/${kind}.webp" alt="">` + '<svg class="strike" viewBox="0 0 220 220"><path d="M30,190 L190,30" /></svg>';
           ctx.add(el);
           ctx.tl(gsap.to(el, { y: -14, duration: rnd(2, 3), repeat: -1, yoyo: true, ease: 'sine.inOut', delay: i * 0.4 }));
           const h = hotspot(ctx, x, y, 100, note, 'Consider a gift');
@@ -370,24 +307,16 @@
       },
     },
     idea: {
-      base: 'gifts',
-      cam: [600, 1180, 1.32], drift: [600, 1160, 1.45],
+      cam: [600, 810, 1], drift: [570, 835, 1.09],
       build(ctx) {
-        ctx.slot('@k', () => knight(ctx, { pose: 'sit', x: 600, y: 1342, h: 340 }, 'idle'));
-        ctx.add(S.particles('snow', 26, [0, -100, 1200, 1700], { size: [3, 8], dur: [7, 13] }));
-        hero(ctx, 618, 1218, { size: 44, rest: true, tilt: 8 });
-        const bloom = document.createElement('div');
-        bloom.className = 'bloom';
-        bloom.style.cssText = 'left:430px;top:1370px;width:110px;height:110px';
-        bloom.innerHTML = S.pressedFlower(110).innerHTML;
-        ctx.add(bloom);
-        ctx.scrub = (tl, at, dur) => tl.fromTo(bloom, { scale: 0.1, opacity: 0, rotation: -40, transformOrigin: '50% 60%' }, { scale: 1, opacity: 1, rotation: 0, duration: dur * 0.6, ease: 'back.out(1.6)' }, at + dur * 0.2);
-        ctx.add(S.particles('firefly', 6, [380, 1240, 240, 220], { size: [5, 8] }));
+        ctx.add(S.particles('snow', 32, [0, -100, 1200, 1800], { size: [3, 8], dur: [7, 13] }));
+        hero(ctx, 654, 900, { size: 135, rest: true, tilt: 11 });
+        radiance(ctx, 284, 784, 445, 440, 3.1);
+        ctx.add(S.particles('firefly', 8, [152, 588, 416, 392], { size: [7, 13] }));
       },
     },
     desk: {
       w: 1800, h: 1800,
-      art: ['desk-bg'],
       cam: [600, 1400, 1.6], drift: [650, 1370, 1.72],
       build(ctx) {
         buildDesk(ctx, { knight: true, book: true });
@@ -401,30 +330,20 @@
       },
     },
     birthday: {
-      art: ['birthday-bg', '@fig', 'birthday-fg'],
-      cam: [600, 1000, 1.0], drift: [600, 960, 1.08],
+      cam: [600, 806, 1], drift: [610, 820, 1.04],
       build(ctx) {
-        light(ctx, 'leaflight-warm', 0.22, 'screen');
-        ctx.slot('@fig', () => figure(ctx, 'princess', 385, 760, 430, { light: null }));
-        const cats = [['ginger', 920], ['grey', 1010], ['ink', 1100]].map(([k, x], i) => {
-          const c = put(ctx, S.cat({ kind: k, pose: 'sit', x, y: 1560 + i * 6, w: 96 }));
-          ctx.tl(gsap.to(c.querySelector('.cat-tail'), { rotation: -10 - i * 3, duration: 1.2 + i * 0.3, repeat: -1, yoyo: true, ease: 'sine.inOut' }));
-          return c;
-        });
-        ctx.add(S.particles('lantern', 18, [160, 520, 880, 300], { size: [10, 16] }));
-        ctx.add(S.particles('petal', 18, [0, -100, 1200, 1700], { size: [8, 14], dur: [8, 14] }));
-        hero(ctx, 470, 700, { size: 50, area: [300, 560, 600, 400] });
-        flock(ctx, 5, [100, 300, 1000, 800], ['pale', 'sulphur', 'blue', 'copper']);
+        winterGarden(ctx);
+        detail(ctx, 'cats', 790, 1050, 298);
+        hero(ctx, 460, 478, { size: 80, area: [245, 244, 615, 210] });
+        flock(ctx, 6, [115, 225, 910, 751], ['pale', 'sulphur', 'blue', 'copper']);
       },
     },
     gown: {
-      base: 'birthday',
-      cam: [600, 880, 1.5], drift: [600, 860, 1.6],
+      plate: 'birthday',
+      cam: [600, 730, 1.45], drift: [600, 748, 1.54],
       build(ctx) {
-        light(ctx, 'leaflight-warm', 0.22, 'screen');
-        ctx.slot('@fig', () => figure(ctx, 'princess', 385, 760, 430, { light: null }));
-        ctx.add(S.particles('petal', 12, [0, -100, 1200, 1700], { size: [8, 14], dur: [8, 14] }));
-        hero(ctx, 690, 740, { size: 40, rest: true, tilt: -14 });
+        winterGarden(ctx);
+        hero(ctx, 699, 624, { size: 55, rest: true, tilt: -14 });
         // twenty-three lights, one for every winter, rising out of the snow
         const lights = document.createElement('div');
         lights.className = 'lights23';
@@ -432,7 +351,7 @@
         const pts = [];
         for (let i = 0; i < 23; i++) {
           const a = Math.PI * (0.05 + (i / 22) * 0.9);
-          pts.push([600 - Math.cos(a) * (250 + (i % 3) * 30), 1020 - Math.sin(a) * (300 + (i % 2) * 40)]);
+          pts.push([600 - Math.cos(a) * (250 + (i % 3) * 30), 815 - Math.sin(a) * (412 + (i % 2) * 40)]);
         }
         pts.forEach(([x, y], i) => {
           const l = document.createElement('i');
@@ -444,51 +363,45 @@
       },
     },
     letter: {
-      art: ['letter-bg'],
-      cam: [600, 1080, 1.1], drift: [600, 1100, 1.2],
+      cam: [600, 767, 1], drift: [600, 790, 1.09],
       build(ctx) {
-        light(ctx, 'leaflight-warm', 0.35);
+        radiance(ctx, 625, 176, 640, 420);
         const l = document.createElement('div');
         l.className = 'letter';
-        l.style.cssText = 'left:360px;top:980px;width:440px;height:290px';
-        l.innerHTML = `<div class="letter-back"></div><div class="letter-sheet"><p>P.S. There is no buckwheat in this book.<br>I checked twice.</p></div><div class="letter-flap"></div><div class="letter-seal"></div>`;
+        l.style.cssText = 'left:287px;top:608px;width:626px;height:350px';
+        l.innerHTML = `<img data-src="assets/plates/letter-sealed.webp" alt="">
+          <div class="letter-sheet"><p>P.S. There is no buckwheat in this book.<br>I checked twice.</p></div>`;
         ctx.add(l);
-        hero(ctx, 690, 920, { size: 48, rest: true, tilt: 10 });
-        const h = hotspot(ctx, 580, 1130, 150, '', 'Open the letter');
+        hero(ctx, 817, 525, { size: 75, rest: true, tilt: 10 });
+        const h = hotspot(ctx, 600, 807, 152, '', 'Open the letter');
         h.classList.add('hot-plain');
-        h.addEventListener('click', () => l.classList.toggle('open'));
+        h.style.left = '285px';
+        h.style.width = '630px';
+        h.addEventListener('click', () => {
+          const open = l.classList.toggle('open');
+          h.setAttribute('aria-label', open ? 'Close the letter' : 'Open the letter');
+          h.setAttribute('aria-expanded', String(open));
+        });
         ctx.add(S.particles('dust', 12, [300, 700, 600, 600], { size: [3, 6] }));
       },
     },
     kneel: {
-      art: ['kneel-bg', '@fig', '@k', 'kneel-fg'],
-      cam: [600, 980, 1.08], drift: [600, 940, 1.18],
+      cam: [600, 502, 1], drift: [610, 544, 1.035],
       build(ctx) {
-        light(ctx, 'leaflight-warm', 0.35);
-        ctx.slot('@fig', () => figure(ctx, 'nymph', 690, 470, 440, { lightOp: 0.5 }));
-        ctx.slot('@k', () => knight(ctx, { pose: 'kneel', x: 330, y: 1372, h: 360, holding: 'flower' }, 'idle'));
-        sway(ctx, ctx.layer('kneel-fg'), { rot: 0.35, skew: 1.2, dur: 6 });
-        hero(ctx, 560, 820, { size: 46, area: [420, 700, 400, 300] });
+        radiance(ctx, 645, 309, 425, 520);
+        hero(ctx, 650, 422, { size: 72, area: [476, 230, 237, 220] });
         flock(ctx, 4, [100, 300, 1000, 700]);
         ctx.add(S.particles('petal', 10, [0, -100, 1200, 1700], { size: [8, 12], dur: [9, 15] }));
       },
     },
   };
 
-  // Floating gift ideas (Chapter VII)
-  const THOUGHTS = {
-    crown: `<svg viewBox="0 0 220 220"><circle cx="110" cy="110" r="96" fill="#f3efe2" opacity=".82" stroke="#8d8a7c"/><path d="M50,140 L60,80 L85,110 L110,62 L135,110 L160,80 L170,140Z" fill="#e2c77a" stroke="#5b4520" stroke-width="3"/>${[60, 110, 160].map((x, i) => `<path d="M${x},${[80, 62, 80][i] - 16} l4,10 10,1 -8,7 3,10 -9,-6 -9,6 3,-10 -8,-7 10,-1Z" fill="#fff6cf" stroke="#b48a3c" stroke-width="1.5"/>`).join('')}</svg>`,
-    heart: `<svg viewBox="0 0 220 220"><circle cx="110" cy="110" r="96" fill="#f3efe2" opacity=".82" stroke="#8d8a7c"/><path d="M50,60 Q110,140 170,60" stroke="#9aa1a6" stroke-width="3" fill="none" stroke-dasharray="2 4"/><path d="M110,170 C70,140 70,110 92,106 C102,104 108,112 110,118 C112,112 118,104 128,106 C150,110 150,140 110,170Z" fill="#6e5185" stroke="#2d1f3a" stroke-width="3"/><circle cx="110" cy="106" r="6" fill="none" stroke="#9aa1a6" stroke-width="3"/></svg>`,
-    sack: `<svg viewBox="0 0 220 220"><circle cx="110" cy="110" r="96" fill="#f3efe2" opacity=".82" stroke="#8d8a7c"/><path d="M70,170 C50,120 70,90 90,80 L84,64 L136,64 L130,80 C150,90 170,120 150,170Z" fill="#c9ab76" stroke="#5b4520" stroke-width="3"/><path d="M84,74 h52" stroke="#5b4520" stroke-width="4"/><text x="110" y="132" text-anchor="middle" font-family="EB Garamond" font-style="italic" font-size="22" fill="#3b2a14">buckwheat</text></svg>`,
-    flowers: `<svg viewBox="0 0 220 220"><circle cx="110" cy="110" r="96" fill="#f3efe2" opacity=".82" stroke="#8d8a7c"/><path d="M110,180 L96,110 M110,180 L110,100 M110,180 L126,110" stroke="#3c5a2a" stroke-width="3"/>${[[96, 100], [110, 86], [126, 100], [102, 76], [120, 74]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="13" fill="#d98f86" stroke="#7a3b2e" stroke-width="2"/>`).join('')}<rect x="58" y="134" width="104" height="30" rx="3" fill="#fff" stroke="#9b2f3a" stroke-width="2" transform="rotate(-12 110 150)"/><text x="110" y="156" text-anchor="middle" font-family="EB Garamond" font-size="16" fill="#9b2f3a" transform="rotate(-12 110 150)">DECLINED</text></svg>`,
-  };
-
   // The knight's desk, seen from above. Shared by the stage (prologue and
   // epilogue), the page in Chapter VIII, and the camera of the reveal.
   const SHEETS = [
-    [150, 1010, 330, 430, -9, 'sketch:nymph'], [1000, 120, 300, 390, 7, 'sketch:beyond'], [1180, 700, 330, 430, 5, 'sketch:meeting'],
-    [80, 120, 260, 340, -4, 'study:5'], [600, 1235, 300, 380, 3, 'sketch:birthday'], [1240, 1050, 210, 280, -6, 'manuscript'],
-    [30, 520, 250, 320, 8, 'study:7'], [1520, 760, 240, 320, -10, 'sketch:wings'],
+    [150, 1010, 330, 430, -9, 'sketch:nymph'], [900, 72, 300, 390, 7, 'sketch:beyond'], [1180, 628, 330, 430, 5, 'sketch:meeting'],
+    [80, 58, 260, 340, -4, 'study:5'], [600, 1235, 300, 380, 3, 'sketch:birthday'], [1190, 885, 210, 280, -6, 'manuscript'],
+    [442, 425, 250, 320, 8, 'study:7'], [1475, 654, 240, 320, -10, 'sketch:wings'],
   ];
   function buildDesk(ctx, { knight = false, book = false } = {}) {
     const w = ctx.world;
@@ -514,7 +427,7 @@
     // a butterfly study, pinned under the candle
     const study = document.createElement('div');
     study.className = 'sheet sheet-bfly';
-    study.style.cssText = 'left:1460px;top:1100px;width:200px;height:170px;transform:rotate(12deg)';
+    study.style.cssText = 'left:1434px;top:951px;width:200px;height:170px;transform:rotate(12deg)';
     study.innerHTML = S.butterflySVG('hero');
     w.appendChild(study);
     const wl = document.createElement('i');
@@ -528,19 +441,21 @@
     if (book && ctx.makeBook) ctx.desk.book = ctx.makeBook(w);
     if (knight) {
       const k = S.knightOverhead();
-      k.style.cssText = 'left:150px;top:1200px;width:640px;height:640px';
+      k.style.cssText = 'left:280px;top:1200px;width:650px;height:650px';
       w.appendChild(k);
       ctx.desk.knight = k;
-      const hand = k.querySelector('.ko-hand');
-      ctx.tl(gsap.timeline({ repeat: -1 })
-        .to(hand, { x: 10, y: -6, duration: 0.22, ease: 'sine.inOut' }).to(hand, { x: -6, y: 4, duration: 0.2, ease: 'sine.inOut' })
-        .to(hand, { x: 14, y: 2, duration: 0.24, ease: 'sine.inOut' }).to(hand, { x: 0, y: 0, duration: 0.3, ease: 'sine.inOut' })
-        .to(hand, { x: 4, y: -2, duration: 0.8 }));
-      ctx.tl(gsap.to(k.querySelector('.ko-helm'), { rotation: 2, svgOrigin: '280 300', duration: 3, repeat: -1, yoyo: true, ease: 'sine.inOut' }));
+      // The elbow leads each mark. The smaller wrist movement follows,
+      // pivoting the nib across the sketch without stretching the fingers.
+      const arm = k.querySelector('.ko-arm'), hand = k.querySelector('.ko-hand');
+      const write = gsap.timeline({ repeat: -1, repeatDelay: 0.7, defaults: { ease: 'sine.inOut' } });
+      for (const [reach, tilt, duration] of [[2, -4, .28], [-1, 2, .23], [2.6, -3, .32], [0, 0, .52]]) {
+        write.to(arm, { rotation: reach, duration }).to(hand, { rotation: tilt, duration }, '<0.04');
+      }
+      ctx.tl(write);
     }
     hotspot(ctx, 330, 860, 90, '“Forest paths will show the way to a forgotten bear.” — from a book the knight keeps on this desk.', 'Look at the little blue bear');
     // the flickering candle goes last: anything large drawn over a moving thing must be kept apart in memory
-    put(ctx, S.flame({ x: 1420, y: 430, w: 170, top: true }));
+    put(ctx, S.candle(1420, 357, 170));
   }
 
   window.Scenes = { SCENES, FIGURES, SHEETS, buildDesk, figure, hero };

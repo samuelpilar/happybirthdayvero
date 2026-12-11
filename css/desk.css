@@ -1,0 +1,39 @@
+/* At the writing desk the lamp on the right warms the deckled pages. */
+.world > .sheet {
+  background: linear-gradient(128deg, #e6ceb0, #eedcc2 45%, #cab492);
+  box-shadow: inset 0 0 12px #63340925, -1px 1px 1px #895d37,
+              -3px 4px 5px #170b0177, -9px 12px 17px #170b0155;
+}
+.world > .sheet::before { opacity: .35; }
+.world > .sheet-text { padding: 16px; font-size: 19px; line-height: 1.15; }
+.world > .sheet-bfly svg { filter: sepia(.5) saturate(.4); mix-blend-mode: multiply; }
+
+/* A single window reflection, without a tiled seam where the light falls. */
+.world > .desk-light { background-size: cover; opacity: .28; }
+.world > .desk-edge {
+  background: radial-gradient(ellipse at 79% 20%, #ffad3d28, transparent 26%, #1d0e0118 67%, #13080155);
+}
+.world > .flame-top .core {
+  inset: 27% 44%;
+  background: radial-gradient(closest-side, #fffef1, #fff9db99 60%, transparent);
+}
+
+/* Follow the two engraved seams of the armour. A small overlap at each
+   joint keeps the metal continuous through the entire writing stroke. */
+.knight-over img, .knight-over .ko-arm { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ko-body { clip-path: polygon(0 0, 60% 0, 60% 53%, 75% 53%, 79% 51%, 88% 49%, 100% 51%, 100% 100%, 0 100%); }
+.ko-arm { transform-origin: 88% 56%; }
+.ko-sleeve { clip-path: polygon(60% 45%, 78% 34%, 86% 31%, 100% 31%, 100% 59%, 97% 54%, 94% 52%, 87% 51%, 82% 52%, 78% 56%, 73% 55%); }
+.ko-hand {
+  transform-origin: 80% 37%;
+  clip-path: polygon(60% 0, 100% 0, 100% 31%, 85% 33%, 80% 35%, 74% 42%, 60% 42%);
+}
+.knight-over::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 16% 15% at 72% 34%, #200d0077, transparent 95%),
+    radial-gradient(ellipse 27% 33% at 33% 57%, #180b02a6 24%, transparent 98%),
+    radial-gradient(ellipse 55% 27% at 46% 76%, #180b02bf 60%, transparent 98%);
+}

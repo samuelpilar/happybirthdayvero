@@ -1,0 +1,182 @@
+/* The spine is at the left edge of the right board when the book is closed. */
+#book {
+  --board-shadow:
+    0 4px 0 #102316,
+    -2px 8px 8px #120b05bd,
+    -6px 16px 24px #0e0702a8,
+    -22px 24px 55px #08060373;
+}
+#book .shadow {
+  inset: 1% 0 0;
+  background: #13241a;
+  box-shadow: var(--board-shadow);
+}
+#book.spread .shadow { left: 50%; }
+/* The other half travels with the exposed page when the cover opens. */
+#book.spread > .leaf.flipped > .back { box-shadow: var(--board-shadow); }
+#book.spread:has(> .leaf:first-of-type:not(.is-hidden))::before { display: none; }
+
+#book::before, #book::after {
+  top: .7%;
+  bottom: .35%;
+  background:
+    linear-gradient(180deg, #5f381acc, transparent 3%, #fadded4d 35%, transparent 70%, #3419077a 98%, #261205),
+    repeating-linear-gradient(90deg, #937346, #e2cb92 1px, #f2e7bc 2px, #af915d 3px, #ece0bf 4px);
+  box-shadow: inset 2px 0 3px #38220f85, 3px 1px 0 #233d26, 4px 4px 0 #101f14, 2px 7px 9px #1c0f06ab;
+}
+#book::before { transform: scaleX(-1); }
+#book.closed::after {
+  width: calc(var(--pw) * .025);
+  top: .8%;
+  bottom: .45%;
+}
+
+/* Paper sits higher by the gutter. Shade the picture and the paper together
+   so that the fold is continuous on both sides of a spread. */
+#book .face.front { --to-edge: 90deg; }
+#book .face.back { --to-edge: 270deg; }
+.page:is(.page-single, .page-text, .page-art) {
+  background: #faf0da;
+  box-shadow: inset 0 0 2px 1px #563e1959;
+}
+.page:is(.page-single, .page-text, .page-art) .paper { opacity: .27; }
+#book .leaf > .face > .page:is(.page-single, .page-text, .page-art)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  background:
+    linear-gradient(var(--to-edge),
+      #37221082, #3c230944 .8%, #52341125 3%, #75472110 6%,
+      #fff5db29 12%, transparent 26%, transparent 86%, #754c2008 97%, #62350823),
+    linear-gradient(180deg, #754c2012, transparent 8%, transparent 94%, #754c2012);
+}
+#book.single .leaf > .face > .page-single::before { opacity: .38; }
+
+/* Each texture is painted once with the board, including the tiny desk copy. */
+.page-cover {
+  color: #f7dc94;
+  border-radius: .45em .26em .22em .48em;
+  background:
+    radial-gradient(ellipse at 75% 14%, #cb99544b, transparent 68%),
+    radial-gradient(ellipse at 44% 57%, #304e2a, #1a3a23 64%, #122916 94%);
+  box-shadow:
+    inset 0 1px 1px #e1d5a0ac, inset -2px 2px 4px #d8b36b48,
+    inset 2px -4px 4px #111309b8, inset 0 0 1.25em #060a043d;
+}
+.page-cover .paper {
+  background: url(../assets/art/morocco.svg) 0 0 / 7em 7em;
+  mix-blend-mode: soft-light;
+  opacity: .43;
+}
+#book .face .page-cover .paper::after { content: none; }
+
+.page-cover .spine {
+  width: 6.4%;
+  background:
+    linear-gradient(90deg, #0509026b, #14210e03 14%, #e1d49238 38%, #2731050a 57%, #03070396 74%, #0004 81%, #e0ce7d2b 90%, transparent);
+}
+.page-cover .spine::before {
+  content: '';
+  position: absolute;
+  inset: 0 26% 0 0;
+  background: linear-gradient(to bottom,
+    transparent 2.5%, #ba944dc4 3%, #ebd18dc4 4%, #111a1299 6%, transparent 9%,
+    transparent 91%, #ba944dc4 92%, #e9c973c4 93%, #0b170fa6 95%, transparent 98%)
+    0 0 / 100% 33.33%;
+}
+
+.page-cover .frame {
+  inset: 5.4% 6.5% 5.4% 8.4%;
+  border: 1px solid #c89e51;
+  border-image: linear-gradient(135deg, #ab763b, #fae6a3 28%, #c99a47 48%, #fff3b9 58%, #93662b 95%) 1;
+  box-shadow: inset 0 0 0 1px #100f04a8, inset 0 0 0 4px #18291b80, inset 0 0 0 5px #cfab5fc2,
+    0 0 0 1px #070c0469, 0 0 0 4px #12220830, 0 0 0 5px #0003, 0 0 0 6px #e2c57829;
+}
+.page-cover .frame::before, .page-cover .frame::after { background-color: transparent; }
+.page-cover .frame::before { top: .1em; }
+.page-cover .frame::after { bottom: .1em; }
+.page-cover .frame > svg { width: 26%; color: #e2bf70; }
+.page-cover .frame > svg, .cv-emblem svg { filter: drop-shadow(0 1.5px .5px #100805); }
+.page-cover .cv { left: 13%; right: 11%; }
+.cv-small, .cv-year { color: #eed392; text-shadow: 0 1px 1px #0c100d; }
+.cv-title {
+  color: #f7dc94;
+  text-shadow: 0 1px 0 #794f13, 0 2px 3px #061007;
+}
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .cv-title {
+    background: linear-gradient(123deg, #c9974d, #fff1a9 23%, #f6d282 44%, #fff4c7 65%, #d4a553 92%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(0 1.5px .2px #805119) drop-shadow(0 2px 1px #0d1108d9);
+  }
+}
+.cv-emblem {
+  border: 1px solid #d2ac5d;
+  background: radial-gradient(circle, #fff0b005, #0d1a0e70 66%, #fbdd913b 68%, #0b150c80 70%);
+  outline: 1px dashed #b9974cad;
+  outline-offset: .2em;
+  box-shadow: inset 0 0 0 4px #15281599, inset 0 0 0 5px #c6a150ad, 0 .1em .12em #0b0d088c;
+}
+.cv-emblem svg { opacity: 1; }
+#heroFly { filter: drop-shadow(-3px 7px 3px #0906039c); }
+
+/* The little tie-on tag catches the same light as the edge of the board. */
+.cover-gift .tag {
+  background: linear-gradient(125deg, #cbb684, #f9eed9 38%, #e8dcbd);
+  color: #29261d;
+  border: 1px solid #b6a075;
+}
+.cover-gift .tag::before { box-shadow: 0 0 0 1px #ebda9e, 0 0 0 2px #a2844d; }
+.cover-gift .string { background: #d9b870; box-shadow: 0 1px 1px #211400b3; }
+
+.cover-gift .pressed { background: center / contain no-repeat url(../assets/art/anemone.svg); }
+
+/* Reading loupe and the full, unmasked plate. */
+#enlarge {
+  position: absolute;
+  top: max(8px, env(safe-area-inset-top));
+  left: calc(max(10px, env(safe-area-inset-left)) + 44px);
+  color: #fff4cf;
+  opacity: .9;
+}
+#enlarge::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: #20160999;
+}
+#enlarge:hover, #enlarge:focus-visible { opacity: 1; }
+#illustration:not([open]) { display: none; }
+#illustration {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  margin: 0;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  border: 0;
+  background: #100e0b;
+  color: #f6e8bb;
+}
+#illustration::backdrop { background: #100e0b; }
+#illustration > .scene { position: relative; width: var(--image-w); height: var(--image-h); }
+#illustration > .ui-btn {
+  position: absolute;
+  top: max(8px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
+  background: #19130fbf;
+  z-index: 50;
+  opacity: 1;
+}

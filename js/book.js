@@ -41,8 +41,7 @@
   // ------------------------------------------------------------ scenes
   function createScene(key, opts = {}) {
     const def = SC.SCENES[key];
-    const base = def.base ? SC.SCENES[def.base] : def;
-    const W = base.w || 1200, H = base.h || 1600;
+    const W = def.w || 1200, H = def.h || 1600;
     const el = document.createElement('div');
     el.className = 'scene scene-' + key;
     const world = document.createElement('div');
@@ -50,54 +49,33 @@
     world.style.width = W + 'px';
     world.style.height = H + 'px';
     el.appendChild(world);
-    const layers = {}, slots = {}, fg = [];
-    base.art.forEach((name) => {
-      if (name[0] === '@') {
-        const s = document.createElement('div');
-        s.className = 'slot';
-        world.appendChild(s);
-        slots[name] = s;
-        return;
-      }
-      const img = document.createElement('img');
-      img.className = 'layer layer-' + name;
-      img.alt = '';
-      img.decoding = 'async';
-      img.draggable = false;
-      img.dataset.src = ART + name + '.webp';
-      world.appendChild(img);
-      layers[name] = img;
-      if (/-fg$/.test(name)) fg.push([img, 0.1]);
-      if (/-cloud$/.test(name)) fg.push([img, -0.05]);
-    });
+    // Only the desk needs a separate low-memory texture on narrow screens.
+    const plate = document.createElement('img');
+    plate.alt = '';
+    plate.draggable = false;
+    plate.className = 'layer';
+    plate.dataset.src = key === 'desk' ? ART + 'desk-bg.webp' : 'assets/plates/' + (def.plate || key) + '.webp';
+    world.appendChild(plate);
     const ctx = {
       world, hot: [], tls: [], key, makeBook: opts.makeBook,
       tl(t) { t.pause(); this.tls.push(t); return t; },
       add(e) { this.world.appendChild(e); return e; },
-      layer(n) { return layers[n]; },
-      slot(n, fn) {
-        const s = slots[n];
-        if (!s) return fn();
-        const w = this.world;
-        this.world = s;
-        const r = fn();
-        this.world = w;
-        return r;
-      },
     };
     def.build(ctx);
-    ctx.world = world;
     const sc = {
-      key, def, el, world, ctx, W, H, fg, layers,
+      key, def, el, world, ctx, W, H,
       cam: { cx: def.cam[0], cy: def.cam[1], z: def.cam[2] },
-      cam0: { cx: def.cam[0], cy: def.cam[1], z: def.cam[2] },
       cw: 0, ch: 0, live: false, loaded: false,
     };
-    fg.forEach(([img]) => gsap.set(img, { scale: 1.025, transformOrigin: '50% 100%' }));
     allScenes.add(sc);
     return sc;
   }
   function camXform(sc, cam, cw, ch) {
+    // Never crop a row of specimens on a short phone page.
+    if (sc.def.contain) {
+      const s = Math.min(cw / sc.W, ch / sc.H) * .96;
+      return { s, tx: (cw - sc.W * s) / 2, ty: (ch - sc.H * s) / 2 };
+    }
     const s = Math.max(cw / sc.W, ch / sc.H) * cam.z;
     const tx = clamp(cw / 2 - cam.cx * s, cw - sc.W * s, 0);
     const ty = clamp(ch / 2 - cam.cy * s, ch - sc.H * s, 0);
@@ -107,8 +85,6 @@
     if (!sc.cw) return;
     const { s, tx, ty } = camXform(sc, sc.cam, sc.cw, sc.ch);
     sc.world.style.transform = `translate(${tx.toFixed(2)}px,${ty.toFixed(2)}px) scale(${s.toFixed(5)})`;
-    const dx = sc.cam.cx - sc.cam0.cx, dy = sc.cam.cy - sc.cam0.cy;
-    for (const [img, f] of sc.fg) gsap.set(img, { x: -dx * f, y: -dy * f });
   }
   function fitScene(sc, cw, ch) { sc.cw = cw; sc.ch = ch; applyCam(sc); }
   function setLive(sc, on) {
@@ -441,7 +417,10 @@
     tl.addLabel(label, t);
     stops.push(Object.assign({ label, t }, info));
   }
-  function seg(t0, t1, o) { segs.push(Object.assign({ t0, t1 }, o)); }
+  function seg(t0, t1, o) {
+    // Match GSAP's clock precision so 7.3 doesn't leave the previous scene running.
+    segs.push(Object.assign({ t0, t1: Math.round(t1 * 1e7) / 1e7 }, o));
+  }
 
   function buildTimeline() {
     stops = []; segs = [];
@@ -632,6 +611,7 @@
     }
     const sp = findStop(time);
     if (sp !== curStop) enterStop(sp);
+    syncEnlarge();
   }
   function enterSeg(sg, prev) {
     curSeg = sg;
@@ -683,10 +663,54 @@
   }
   let announceReady = false;
 
+  // One live scene moves into the dialog, retaining its animation and discoveries.
+  const viewer = $('#illustration'), enlarge = $('#enlarge');
+  let enlarged = null, backdropDown = null;
+  function syncEnlarge() {
+    const hide = !viewer.showModal || !!nav || curStop.page == null || curStop.page === DESK ||
+      Math.abs(tl.time() - curStop.t) > .01;
+    if (enlarge.hidden !== hide) enlarge.hidden = hide;
+  }
+  function fitIllustration() {
+    const { W, H, world } = enlarged.sc;
+    const scale = Math.min(viewer.clientWidth / W, viewer.clientHeight / H);
+    viewer.style.setProperty('--image-w', W * scale + 'px');
+    viewer.style.setProperty('--image-h', H * scale + 'px');
+    world.style.transform = 'scale(' + scale + ')';
+  }
+  enlarge.addEventListener('click', () => {
+    if (nav || enlarge.hidden || enlarged) return;
+    closeNote();
+    sOk = false;
+    enlarged = PAGES[curStop.page];
+    viewer.setAttribute('aria-label', 'Illustration · ' + (enlarged.chTitle || 'Title page'));
+    viewer.appendChild(enlarged.sc.el);
+    viewer.showModal();
+    fitIllustration();
+  });
+  viewer.addEventListener('pointerdown', (e) => {
+    backdropDown = e.target === viewer ? e : null;
+  });
+  viewer.addEventListener('click', (e) => {
+    const tap = e.target === viewer && backdropDown &&
+      Math.hypot(e.clientX - backdropDown.clientX, e.clientY - backdropDown.clientY) < 10;
+    if (tap || e.target.closest('.ui-btn')) viewer.close();
+  });
+  viewer.addEventListener('close', () => {
+    closeNote();
+    $('.sr-only', viewer).textContent = '';
+    backdropDown = null;
+    enlarged.art.appendChild(enlarged.sc.el);
+    applyCam(enlarged.sc);
+    enlarged = null;
+    resizeBook();
+    enlarge.focus({ preventScroll: true });
+  });
+
   // ------------------------------------------------------------ turning pages: only the arrows move the book
   let nav = null, navTarget = null;
   function go(stop, instant) {
-    if (!stop) return;
+    if (!stop || enlarged) return;
     if (nav) { nav.kill(); nav = null; }
     const dist = Math.abs(tl.time() - stop.t);
     if (instant || RM || dist > 7) {
@@ -696,7 +720,8 @@
       return;
     }
     navTarget = stop;
-    nav = tl.tweenTo(stop.t, { duration: clamp(dist * 0.8, 0.5, 4.2), ease: 'sine.inOut', onComplete: () => { nav = null; navTarget = null; } });
+    enlarge.hidden = true;
+    nav = tl.tweenTo(stop.t, { duration: clamp(dist * 0.8, 0.5, 4.2), ease: 'sine.inOut', onComplete: () => { nav = null; navTarget = null; syncEnlarge(); } });
   }
   function step(d) {
     // from where the reader is going, not from where the picture is now
@@ -722,6 +747,7 @@
   stage.addEventListener('pointercancel', () => { sOk = false; });
   let lastWheel = 0;
   window.addEventListener('wheel', (e) => {
+    if (enlarged) return;
     e.preventDefault();
     const now = performance.now(), fresh = now - lastWheel > 320;
     lastWheel = now;
@@ -745,7 +771,7 @@
     Sound.chime();
     const text = h.dataset.note;
     if (!text) return;
-    const pg = h.closest('.page') || stage;
+    const pg = h.closest('.page, dialog') || stage;
     const n = document.createElement('div');
     n.className = 'note';
     n.setAttribute('role', 'note');
@@ -761,7 +787,7 @@
     n.style.top = clamp(top, 10, fr.height - nh - 10) + 'px';
     gsap.fromTo(n, { scaleY: 0.3, rotation: -5, autoAlpha: 0 }, { scaleY: 1, rotation: -1.2, autoAlpha: 1, duration: RM ? 0 : 0.4, ease: 'back.out(1.8)' });
     h.setAttribute('aria-expanded', 'true');
-    announceEl.textContent = text;
+    (enlarged ? $('.sr-only', viewer) : announceEl).textContent = text;
     openNote = { n, hot: h };
   }
   document.addEventListener('click', (e) => {
@@ -772,7 +798,7 @@
 
   // ------------------------------------------------------------ keys and buttons
   document.addEventListener('keydown', (e) => {
-    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (enlarged || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); step(1); }
     else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); step(-1); }
     else if ((e.key === ' ' || e.key === 'Enter') && !(e.target.closest && e.target.closest('button'))) { e.preventDefault(); step(e.shiftKey ? -1 : 1); }
@@ -888,6 +914,10 @@
   }
   function rebuild() {
     const keep = curStop ? curStop.label : 'cover';
+    // The binding changes on rotation, but the reader's discoveries stay put.
+    const discoveries = (p) => [...p.sc.world.querySelectorAll('.hot, .thought, .letter')];
+    const saved = PAGES.map((p) => discoveries(p).map((el) =>
+      ['seen', 'struck', 'open'].find((state) => el.classList.contains(state))));
     closeNote();
     if (nav) { nav.kill(); nav = null; navTarget = null; }
     if (tl) tl.kill();
@@ -896,6 +926,9 @@
     ded.querySelectorAll('.ded-line').forEach((l) => gsap.set(l, { clearProps: 'clipPath' }));
     cine = null;
     build();
+    PAGES.forEach((p, i) => discoveries(p).forEach((el, j) => {
+      if (saved[i][j]) el.classList.add(saved[i][j]);
+    }));
     buildTimeline();
     tl.eventCallback('onUpdate', onUpdate);
     curSeg = null; curStop = null;
@@ -904,15 +937,20 @@
     applyCine(); applyMask();
   }
   let lastW = 0, lastH = 0, lastMode = '', rT = 0;
+  function resizeBook() {
+    if (enlarged) return;
+    const w = window.innerWidth, h = window.innerHeight;
+    const mode = w >= 900 && w / h >= 1.15 ? 'spread' : 'single';
+    if (w === lastW && Math.abs(h - lastH) < 150 && mode === lastMode) return;
+    lastW = w; lastH = h; lastMode = mode;
+    rebuild();
+  }
   window.addEventListener('resize', () => {
     clearTimeout(rT);
-    rT = setTimeout(() => {
-      const w = window.innerWidth, h = window.innerHeight;
-      const mode = w >= 900 && w / h >= 1.15 ? 'spread' : 'single';
-      if (w === lastW && Math.abs(h - lastH) < 150 && mode === lastMode) return;
-      lastW = w; lastH = h; lastMode = mode;
-      rebuild();
-    }, 260);
+    if (enlarged) {
+      closeNote();
+      fitIllustration();
+    } else rT = setTimeout(resizeBook, 260);
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) gsap.globalTimeline.pause(); else gsap.globalTimeline.resume();

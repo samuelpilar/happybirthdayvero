@@ -28,8 +28,6 @@
     if (Math.random() < 0.6) blink.to(lids, { scaleY: 1, duration: 0.07 }, '+=0.25').to(lids, { scaleY: 0, duration: 0.1 }, '+=0.05');
     ctx.tl(blink);
     ctx.tl(gsap.to(el, { scaleY: 1.006, scaleX: 0.998, duration: 3.1, repeat: -1, yoyo: true, ease: 'sine.inOut', transformOrigin: '50% 100%' }));
-    const d = el.querySelector('.dapple');
-    if (d) ctx.tl(gsap.fromTo(d, { backgroundPosition: '0% 20%' }, { backgroundPosition: '60% 60%', duration: 26, repeat: -1, yoyo: true, ease: 'sine.inOut' }));
     return el;
   }
 
@@ -57,7 +55,8 @@
     el.className = 'scene-light';
     el.style.cssText = `background-image:url(assets/light/${src}.webp);opacity:${op};mix-blend-mode:${mode}`;
     ctx.world.appendChild(el);
-    ctx.tl(gsap.fromTo(el, { backgroundPosition: '10% 0%' }, { backgroundPosition: '50% 40%', duration: 40, repeat: -1, yoyo: true, ease: 'sine.inOut' }));
+    // the light drifts by moving, never by repainting
+    ctx.tl(gsap.fromTo(el, { x: -70, y: -40 }, { x: 70, y: 50, duration: 40, repeat: -1, yoyo: true, ease: 'sine.inOut' }));
     return el;
   }
   function knight(ctx, opts, anim = 'idle') {
@@ -514,7 +513,7 @@
     wl.className = 'scene-light desk-light';
     wl.style.cssText = 'background-image:url(assets/light/windowlight.webp)';
     w.appendChild(wl);
-    ctx.tl(gsap.fromTo(wl, { backgroundPosition: '20% 10%' }, { backgroundPosition: '40% 30%', duration: 50, repeat: -1, yoyo: true, ease: 'sine.inOut' }));
+    ctx.tl(gsap.fromTo(wl, { x: -50, y: -30 }, { x: 50, y: 30, duration: 50, repeat: -1, yoyo: true, ease: 'sine.inOut' }));
     if (book && ctx.makeBook) ctx.desk.book = ctx.makeBook(w);
     if (knight) {
       const k = S.knightOverhead();

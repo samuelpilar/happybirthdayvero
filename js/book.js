@@ -1,9 +1,8 @@
 /* The book: binding, page turns, the knight's desk, the closing, and everything
-   that has to happen between one scroll and the next. */
+   that has to happen between one page and the next. */
 (function () {
   'use strict';
-  if (!window.gsap || !window.ScrollTrigger) return;
-  gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
+  if (!window.gsap) return;
 
   const S = window.Sprites, SC = window.Scenes;
   const RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -12,7 +11,7 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
-  const stage = $('#stage'), table = $('#table'), bookEl = $('#book'), cineEl = $('#cinema'), scroller = $('#scroller');
+  const stage = $('#stage'), table = $('#table'), bookEl = $('#book'), cineEl = $('#cinema');
   const deskSurface = $('.desk-surface'), hint = $('#hint'), ded = $('#dedication');
   const folioEl = $('#folio'), announceEl = $('#announce');
 
@@ -29,12 +28,11 @@
   // ------------------------------------------------------------ state rebuilt on resize
   let L = null;            // layout
   let leaves = [];         // leaf elements
-  let tl = null, st = null;
+  let tl = null;
   let stops = [], segs = [], curSeg = null, curStop = null, curView = -2;
   let cine = null;         // cinema scene
   let hero = null;         // the butterfly that lives on the cover
   let gift = null;
-  let UNIT = 800;
   const allScenes = new Set();
 
   // ------------------------------------------------------------ scenes
@@ -225,7 +223,7 @@
   function computeLayout() {
     const vw = window.innerWidth, vh = window.innerHeight;
     const spread = vw >= 900 && vw / vh >= 1.15;
-    const ui = 50;
+    const ui = spread ? 64 : 70;
     let pw, ph;
     if (spread) {
       ph = Math.min(vh - ui - 34, (vw * 0.92) / 2 / 0.7);
@@ -378,7 +376,11 @@
     if (cine) killScene(cine);
     cineEl.innerHTML = '';
     cine = createScene('desk', { makeBook: (w) => deskBook(w, true) });
-    cineEl.appendChild(cine.el);
+    cine.frame = document.createElement('div');
+    cine.frame.className = 'cine-frame';
+    cine.frame.style.cssText = `width:${L.vw}px;height:${L.vh}px`;
+    cine.frame.appendChild(cine.el);
+    cineEl.appendChild(cine.frame);
     cine.book = cine.ctx.desk.book;
     if (cine.ctx.finish) cine.ctx.finish();
     const under = cine.book.under;
@@ -391,16 +393,16 @@
     cine.camState = { cx: 900, cy: 900, S: 1 };
     cine.mask = { x: 0, y: 0, w: L.vw, h: L.vh };
   }
+  // The watercolour frame is never redrawn: it is moved and stretched, and the desk inside is
+  // stretched back the other way, so that the picture keeps its true proportions.
   function applyCine() {
-    const c = cine.camState;
-    cine.world.style.transform = `translate3d(${(L.vw / 2 - c.cx * c.S).toFixed(2)}px,${(L.vh / 2 - c.cy * c.S).toFixed(2)}px,0) scale(${c.S.toFixed(5)})`;
+    const c = cine.camState, m = cine.mask;
+    const sx = m.w / L.vw, sy = m.h / L.vh;
+    cine.frame.style.transform = `translate3d(${m.x.toFixed(2)}px,${m.y.toFixed(2)}px,0) scale(${sx.toFixed(5)},${sy.toFixed(5)})`;
+    const tx = (L.vw / 2 - c.cx * c.S - m.x) / sx, ty = (L.vh / 2 - c.cy * c.S - m.y) / sy;
+    cine.world.style.transform = `translate3d(${tx.toFixed(2)}px,${ty.toFixed(2)}px,0) scale(${(c.S / sx).toFixed(5)},${(c.S / sy).toFixed(5)})`;
   }
-  function applyMask() {
-    const m = cine.mask;
-    const size = `${m.w.toFixed(1)}px ${m.h.toFixed(1)}px`, pos = `${m.x.toFixed(1)}px ${m.y.toFixed(1)}px`;
-    cineEl.style.webkitMaskSize = size; cineEl.style.maskSize = size;
-    cineEl.style.webkitMaskPosition = pos; cineEl.style.maskPosition = pos;
-  }
+  const applyMask = applyCine;
 
   // ------------------------------------------------------------ the master timeline
   function addStop(label, t, info) {
@@ -564,7 +566,7 @@
       seg(t0 + 4.5, t0 + 4.65, { vis: L.spread ? [DESK + 1, DESK + 2] : [DESK + 2], live: [], phase: 'cine', cine: true, page: DESK, cineFly: 'rest' });
       // the cover opens onto the birthday, and the picture becomes the page
       const t5 = t0 + 4.65;
-      tl.fromTo(bb.hinge, { rotationY: 0 }, { rotationY: -180, duration: 1.0, ease: E('power1.inOut'), immediateRender: false }, t5);
+      tl.fromTo(bb.hinge, { rotationY: 0 }, { rotationY: -180, duration: 1.0, ease: E('power1.inOut'), immediateRender: false, onUpdate: () => bb.hinge.classList.toggle('open', gsap.getProperty(bb.hinge, 'rotationY') < -90) }, t5);
       tl.to(fly, { left: landX - 260, top: bY - 260, duration: 1.0, ease: E('power1.in') }, t5 + 0.1);
       tl.to(fly.querySelector('svg'), { rotation: -35, duration: 0.5 }, t5 + 0.1);
       camTo({ cx: c17.cx, cy: c17.cy, S: c17.S }, t5 + 0.75, 1.25, 'power2.inOut');
@@ -576,7 +578,7 @@
     }
   }
 
-  // ------------------------------------------------------------ what the scroll means right now
+  // ------------------------------------------------------------ what the book is doing right now
   function findSeg(time) {
     for (let i = 0; i < segs.length; i++) if (time < segs[i].t1) return segs[i];
     return segs[segs.length - 1];
@@ -590,6 +592,11 @@
     const time = tl.time();
     const sg = findSeg(time);
     if (sg !== curSeg) enterSeg(sg, curSeg);
+    // which side of each moving leaf faces the reader (not left to the browser: Safari gets it wrong)
+    for (const k of sg.vis) {
+      const leaf = leaves[k];
+      if (leaf) leaf.classList.toggle('flipped', gsap.getProperty(leaf, 'rotationY') < -90);
+    }
     const sp = findStop(time);
     if (sp !== curStop) enterStop(sp);
   }
@@ -639,47 +646,51 @@
   }
   let announceReady = false;
 
-  // ------------------------------------------------------------ scrolling
-  function setupScroll() {
-    UNIT = Math.max(window.innerHeight * 0.9, 560);
-    scroller.style.height = Math.round(tl.duration() * UNIT + window.innerHeight) + 'px';
-    st = ScrollTrigger.create({
-      trigger: scroller, start: 'top top', end: () => '+=' + Math.round(tl.duration() * UNIT),
-      animation: tl, scrub: RM ? true : 0.75,
-      snap: { snapTo: 'labelsDirectional', duration: { min: 0.25, max: 1.1 }, delay: 0.18, ease: 'sine.inOut', inertia: false },
-    });
-    tl.eventCallback('onUpdate', onUpdate);
-  }
-  const yOf = (stop) => Math.round(st.start + stop.t * UNIT);
-  let navTarget = null;
+  // ------------------------------------------------------------ turning pages: only the arrows move the book
+  let nav = null, navTarget = null;
   function go(stop, instant) {
     if (!stop) return;
-    const y = yOf(stop);
-    navTarget = null;
-    const dist = Math.abs(window.scrollY - y);
-    if (instant || RM || dist > UNIT * 6) {
-      gsap.killTweensOf(window);
-      window.scrollTo(0, y);
-      ScrollTrigger.update();
-      const tw = st.getTween && st.getTween();
-      if (tw) tw.progress(1);
+    if (nav) { nav.kill(); nav = null; }
+    const dist = Math.abs(tl.time() - stop.t);
+    if (instant || RM || dist > 7) {
+      navTarget = null;
       tl.time(stop.t);
       onUpdate();
-    } else {
-      navTarget = stop;
-      gsap.to(window, { scrollTo: { y, autoKill: true }, duration: clamp(dist / UNIT * 0.75, 0.5, 2.6), ease: 'sine.inOut', onComplete: () => { navTarget = null; }, onInterrupt: () => { navTarget = null; } });
+      return;
     }
+    navTarget = stop;
+    nav = tl.tweenTo(stop.t, { duration: clamp(dist * 0.8, 0.5, 4.2), ease: 'sine.inOut', onComplete: () => { nav = null; navTarget = null; } });
   }
   function step(d) {
-    // where the reader is going, not where the lagging picture is
-    const time = navTarget ? navTarget.t : (window.scrollY - st.start) / UNIT;
-    let i = stops.findIndex((s) => s.t > time + 0.02);
-    if (i === -1) i = stops.length;
-    // i = first stop after now
-    const atStop = stops.findIndex((s) => Math.abs(s.t - time) < 0.03);
-    const target = d > 0 ? stops[i] : stops[(atStop >= 0 ? atStop : i) - 1];
+    // from where the reader is going, not from where the picture is now
+    const time = navTarget ? navTarget.t : tl.time();
+    let target = null;
+    if (d > 0) target = stops.find((x) => x.t > time + 0.02);
+    else for (const x of stops) if (x.t < time - 0.02) target = x;
     go(target);
   }
+
+  // a swipe sideways on a phone, or one turn of the wheel, also turns one page
+  let sx = 0, sy = 0, sOk = false;
+  stage.addEventListener('pointerdown', (e) => {
+    sOk = e.isPrimary && !(e.target.closest && e.target.closest('.hot, .note, button'));
+    sx = e.clientX; sy = e.clientY;
+  });
+  stage.addEventListener('pointerup', (e) => {
+    if (!sOk) return;
+    sOk = false;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) step(dx < 0 ? 1 : -1);
+  });
+  stage.addEventListener('pointercancel', () => { sOk = false; });
+  let lastWheel = 0;
+  window.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const now = performance.now(), fresh = now - lastWheel > 320;
+    lastWheel = now;
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    if (fresh && Math.abs(d) > 4) step(d > 0 ? 1 : -1);
+  }, { passive: false });
 
   // ------------------------------------------------------------ discoveries
   let openNote = null;
@@ -727,6 +738,8 @@
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); step(1); }
     else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); step(-1); }
+    else if ((e.key === ' ' || e.key === 'Enter') && !(e.target.closest && e.target.closest('button'))) { e.preventDefault(); step(e.shiftKey ? -1 : 1); }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') e.preventDefault();
     else if (e.key === 'Home') { e.preventDefault(); go(stops[0], true); }
     else if (e.key === 'End') { e.preventDefault(); go(stops[stops.length - 1], true); }
     else if (e.key === 'Escape') closeNote();
@@ -827,11 +840,9 @@
 
   // ------------------------------------------------------------ start, and start again on resize
   function start() {
-    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     build();
     buildTimeline();
-    setupScroll();
-    window.scrollTo(0, 0);
+    tl.eventCallback('onUpdate', onUpdate);
     tl.time(0);
     curSeg = null; curStop = null;
     onUpdate();
@@ -841,7 +852,7 @@
   function rebuild() {
     const keep = curStop ? curStop.label : 'cover';
     closeNote();
-    if (st) st.kill();
+    if (nav) { nav.kill(); nav = null; navTarget = null; }
     if (tl) tl.kill();
     allScenes.forEach((sc) => killScene(sc));
     gsap.set([table, bookEl, hint, ded, cineEl], { clearProps: 'all' });
@@ -849,7 +860,7 @@
     cine = null;
     build();
     buildTimeline();
-    setupScroll();
+    tl.eventCallback('onUpdate', onUpdate);
     curSeg = null; curStop = null;
     const s = stops.find((x) => x.label === keep) || stops[0];
     go(s, true);

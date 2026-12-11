@@ -2,7 +2,7 @@
 
 A living storybook for Vero's twenty-third winter (19 December 2026).
 
-A closed book lies on a desk, with a butterfly resting on its cover. Scrolling opens it. Ten chapters follow, page by page. In Chapter VIII the illustration leaves its page and becomes the knight's own desk, where the book he is making is the one in the reader's hands. Scrolling on, the book closes on the same desk, with something new on the cover.
+A closed book lies on a desk, with a butterfly resting on its cover. The arrow opens it. Ten chapters follow, page by page. In Chapter VIII the illustration leaves its page and becomes the knight's own desk, where the book he is making is the one in the reader's hands. At the end, the book closes on the same desk, with something new on the cover.
 
 Last year's gift is kept, untouched, at [`2025/index.html`](2025/index.html).
 
@@ -16,8 +16,8 @@ python3 -m http.server 8000
 
 Then open <http://localhost:8000/>. Opening `index.html` straight from the disk also mostly works, but a server is closer to how it will be read.
 
-- **Scroll** or swipe to read. The book rests on each page, and every motion runs backwards when scrolling back.
-- **← / →** (or the small arrows at the bottom) go to the previous or next page. **Home** goes to the cover and **End** to the last page.
+- **The arrows** at the bottom turn the pages forwards and backwards. Nothing needs scrolling: the page never moves under the reader's finger.
+- On a phone, a **sideways swipe** also turns a page. On a computer, the **← / →** keys, Space, or one turn of the mouse wheel do the same. **Home** goes to the cover and **End** to the last page.
 - **Soft glints** in the illustrations can be touched or clicked. Each one hides a small discovery.
 - **Sound** is off until the speaker icon (top right) is pressed. It is made in the browser; nothing is downloaded.
 - **"Open it again"** at the end returns to the closed book.
@@ -33,10 +33,10 @@ Then open <http://localhost:8000/>. Opening `index.html` straight from the disk 
 | Scenes: painted layers, characters, ambient life, discoveries | `js/scenes.js` |
 | Butterfly, knight, cats, particles (runtime SVG) | `js/sprites.js` |
 | The book engine: binding, page turns, Chapter VIII, epilogue, navigation, sound | `js/book.js` |
-| GSAP 3 + ScrollTrigger + ScrollToPlugin (vendored, no CDN) | `js/vendor/` |
+| GSAP 3 (vendored, no CDN) | `js/vendor/` |
 | EB Garamond (the typeface of *For the Connoisseur*), vendored | `assets/fonts/` |
 
-The engine builds one master timeline and scrubs it with the scroll position, snapping gently to each page. The page does not hijack the scroll: the document scrolls normally and the book follows. Only the pages near the reader are live. Everything else is paused, and its images are not loaded until it comes near.
+The engine builds one master timeline of the whole book, with a resting point on every page. Each arrow press plays it to the next or previous resting point. Only the pages near the reader are live. Everything else is paused, and its images are not loaded until it comes near.
 
 See [`ASSETS.md`](ASSETS.md) for where every image comes from, what is procedural, what was tested and how, and what could still be improved.
 

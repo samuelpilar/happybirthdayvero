@@ -72,7 +72,7 @@ Wind, rain, birds, fire, the quill and the page swish are all synthesised with W
 
 ### Third-party (vendored, no CDN)
 
-- **GSAP 3.** ScrollTrigger and ScrollToPlugin are in `js/vendor/`. Since version 3.13 GSAP is free for all uses, including its plugins.
+- **GSAP 3** is in `js/vendor/`. Since version 3.13 GSAP is free for all uses.
 - **EB Garamond** is in `assets/fonts/` (SIL Open Font License, via `@fontsource`).
 
 ## 2. Easter eggs (all drawn from the provided materials)
@@ -100,32 +100,32 @@ Two lines need a note:
 
 ## 3. What was tested, and how
 
-These checks were run in **headless Chromium (Playwright) only**.
+The book is read with the arrows only; it never scrolls. Testing used Playwright, with Chromium and WebKit (the engine of Safari), on emulated devices.
 
-| Check | Desktop 1440 × 900 | Phone 390 × 844 | Tablet portrait 1024 × 1366 | Tablet landscape 1366 × 1024 |
-| --- | --- | --- | --- | --- |
-| Screenshot of each stop | every stop | 14 stops | 3 stops | 2 stops |
-| JavaScript errors | none | none | none | none |
-| Horizontal overflow | none | none | none | — |
-| Chapter VIII twist, frame by frame | ✓ | ✓ | — | — |
-| Interaction test | ✓ | ✓ (reduced motion on) | ✓ | — |
+| Check | Result |
+| --- | --- |
+| Whole book read with the on-screen arrows only, Chromium on an emulated Pixel 7 | every page, the Chapter VIII twist and the epilogue reached; back arrow, swipe and end state work; no errors; the page never scrolls |
+| Same read-through, WebKit on an emulated iPhone 13 | every page reached with no errors |
+| Key moments rendered in WebKit on an iPhone 13 (cover, opening, a turn, the whole twist, closing, dedication) | drawn correctly |
+| Chapter VIII twist frame by frame, Chromium at 1440 × 900 | seamless |
+| Earlier layout checks at 1440 × 900, 390 × 844, 1024 × 1366 and 1366 × 1024 | correct |
+| Frame rate, Chromium on an emulated Pixel 7 with software rendering | 17–35 frames per second |
 
-The interaction test covers:
+Fixed for Safari: it ignored `backface-visibility`, which showed the inside of the cover instead of the cover. The book now hides the faces turned away from the reader itself.
 
-- wheel scrolling forward and back, with snapping;
-- ← / →, Home and End;
-- opening a hidden note on a left-hand page;
-- "Open it again";
-- scrolling backwards through the twist.
-
-Sound and lazy loading were tested at desktop size only. The sound toggles without errors. At the cover, only the desk, the cover and the first pages load (about 2.7 MB).
+To lighten the load on phones:
+- pages out of view are removed from rendering;
+- the Chapter VIII frame moves and stretches instead of being redrawn;
+- moving light slides instead of repainting;
+- per-frame SVG filters were removed from moving sprites.
 
 **Not verified** (the tools here do not allow it):
 
-- Safari, Firefox, or any real phone or tablet. Touch scrolling and momentum on iOS especially, and `backface-visibility` and CSS masks in Safari.
-- A real screen reader. The live region, `inert` on hidden pages and the ARIA labels are in place, but have not been heard.
-- How the procedural sound actually sounds. Only that it starts and stops without errors.
-- Performance on a low-end phone.
+- A real iPhone or Android phone. Smoothness and memory on a real device can only be judged there.
+- Safari's frame rate. Headless WebKit barely runs animation frames, so speed cannot be measured with it, only correctness.
+- Firefox.
+- A real screen reader.
+- How the procedural sound actually sounds.
 
 ## 4. Possible upgrades
 

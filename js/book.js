@@ -36,7 +36,7 @@
   let hero = null;         // the butterfly that lives on the cover
   let gift = null;
   const allScenes = new Set();
-  let ART = 'assets/art/';
+  let deskSrc;
 
   // ------------------------------------------------------------ scenes
   function createScene(key, opts = {}) {
@@ -54,7 +54,7 @@
     plate.alt = '';
     plate.draggable = false;
     plate.className = 'layer';
-    plate.dataset.src = key === 'desk' ? ART + 'desk-bg.webp' : 'assets/plates/' + (def.plate || key) + '.webp';
+    plate.dataset.src = key === 'desk' ? deskSrc : 'assets/plates/' + (def.plate || key) + '.webp';
     world.appendChild(plate);
     const ctx = {
       world, hot: [], tls: [], key, makeBook: opts.makeBook,
@@ -251,7 +251,7 @@
   function build() {
     L = computeLayout();
     S.lite = L.phone;
-    ART = L.phone ? 'assets/art/m/' : 'assets/art/';
+    deskSrc = (L.phone ? 'assets/art/m/' : 'assets/art/') + 'desk-bg.webp?v=558f182';
     bookEl.innerHTML = '';
     bookEl.className = L.single ? 'single' : 'spread';
     bookEl.style.cssText = `left:${L.bx}px;top:${L.by}px;--pw:${L.pw}px;--ph:${L.ph}px;--fs:${L.fs}px;perspective:${Math.round(L.pw * 4.4)}px`;
@@ -321,7 +321,7 @@
     const world = document.createElement('div');
     world.className = 'world';
     world.style.cssText = `width:1800px;height:1800px;transform:translate(${L.cx - 900 * u}px,${L.cy - 860 * u}px) scale(${u})`;
-    world.innerHTML = `<img class="layer" src="${ART}desk-bg.webp" alt="" draggable="false">`;
+    world.innerHTML = `<img class="layer" src="${deskSrc}" alt="" draggable="false">`;
     deskSurface.appendChild(world);
     const ctx = { world, hot: [], tls: [], tl(t) { t.pause(); this.tls.push(t); return t; }, add(e) { world.appendChild(e); return e; } };
     SC.buildDesk(ctx, {});
